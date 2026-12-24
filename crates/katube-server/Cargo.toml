@@ -1,0 +1,7 @@
+[package]
+name = "katube-server"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+katube-core = { path = "../katube-core" }

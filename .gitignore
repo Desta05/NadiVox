@@ -1,0 +1,27 @@
+# Rust build artifacts
+target/
+
+# Android / Gradle build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/jniLibs/
+
+# External reference clones & IDE files
+third_party/
+.vscode/
+katube-data/
+
+# Compiled binaries, signing keys & local media
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.wav
+*.pcm
+
+# OS junk
+.DS_Store
+Thumbs.db

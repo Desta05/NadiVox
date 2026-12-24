@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>NadiVox – Remote HP</title>
+<link rel="icon" type="image/png" href="/api/icon.png">
+<style>
+:root{
+  --bg:#0c0908;--panel:#16110e;--panel2:#201813;
+  --line:#33261e;--line-strong:#4f392a;
+  --text:#fff7ed;--muted:#b8a698;--accent:#f97316;--accent2:#f59e0b;--warm:#fb923c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:92px;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:#3a2b22;border-radius:999px}
+.hdr{
+  position:sticky;top:0;z-index:20;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#140f0c;
+  border-bottom:1px solid var(--line);
+}
+.hdr h1{font-size:15px;font-weight:800;color:#fff7ed}
+.hdr span{font-size:11px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
+.pin-pill{
+  padding:5px 11px;border-radius:999px;font-size:11px;font-weight:700;color:#fed7aa;flex-shrink:0;
+  background:#2d1a0f;border:1px solid #9a4b17;
+}
+.wrap{position:relative;z-index:1;padding:12px;max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.card{
+  border-radius:16px;padding:13px;
+  background:var(--panel);
+  border:1px solid var(--line);
+}
+.input{
+  width:100%;padding:10px 12px;border-radius:10px;color:#fff;font-size:14px;outline:none;
+  background:#0f0b09;border:1px solid var(--line-strong);
+}
+.input:focus{border-color:#f97316}
+.row{display:flex;gap:8px;align-items:center}
+.btn{
+  padding:9px 12px;border-radius:10px;font-size:12px;font-weight:700;color:#ffedd5;
+  background:#241b15;border:1px solid var(--line);white-space:nowrap;
+}
+.btn-primary{
+  background:#ea580c;
+  border-color:#fb923c;color:#fff;
+}
+.btn-active{
+  background:#3c2313;
+  border-color:#f97316;color:#fff;
+}
+.btn-danger{background:#3a1919;border-color:#7f2a2a;color:#fecaca}
+.btn-sm{padding:6px 9px;font-size:11px;border-radius:9px}
+.cat-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.cat-scroll::-webkit-scrollbar{display:none}
+.pill{
+  padding:6px 12px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0;
+  background:#221914;border:1px solid var(--line);color:#e7d9cc;
+}
+.pill.active{
+  background:#f97316;
+  color:#fff;border-color:#fdba74;
+}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700;background:#241b15;border:1px solid var(--line);color:#e7d9cc}
+.item{
+  display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;margin-top:8px;
+  background:#201813;border:1px solid var(--line);
+}
+.item.active{
+  border-color:#f97316;
+  background:#2e1a0e;
+}
+.thumb{width:70px;height:46px;border-radius:8px;object-fit:cover;background:#0f0b09;flex-shrink:0;border:1px solid var(--line)}
+.info{min-width:0;flex:1}
+.info .t{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info .s{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.act{display:flex;gap:5px;flex-shrink:0}
+.notice{padding:10px;border-radius:11px;font-size:12px;background:#2d200d;border:1px solid #785217;color:#fde68a;margin-top:8px}
+.notice.err{background:#351616;border-color:#7f2a2a;color:#fecaca}
+.empty{text-align:center;color:var(--muted);font-size:12px;padding:22px 10px}
+/* Bottom Navigation Dock */
+.tabs{
+  position:fixed;bottom:10px;left:10px;right:10px;max-width:580px;margin:0 auto;border-radius:16px;
+  display:grid;grid-template-columns:repeat(5,1fr);padding:6px;gap:4px;z-index:30;
+  background:#16110e;
+  border:1px solid var(--line-strong);
+}
+.tab{padding:9px 2px;border-radius:12px;font-size:11px;font-weight:700;color:var(--muted)}
+.tab.active{
+  color:#fff;
+  background:#f97316;
+  border:1px solid #fdba74;
+}
+.hidden{display:none}
+.slider{width:100%;accent-color:#f97316;margin-top:6px}
+.seek-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);margin-bottom:12px;font-variant-numeric:tabular-nums}
+.speed-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.toast{
+  position:fixed;top:62px;left:50%;transform:translateX(-50%);color:#fff;
+  padding:8px 16px;border-radius:999px;font-size:12px;font-weight:700;z-index:80;opacity:0;pointer-events:none;transition:opacity .16s;
+  background:#221812;
+  border:1px solid #f97316;
+}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div style="display:flex;align-items:center;gap:9px;min-width:0">
+    <img src="/api/icon.png" alt="NadiVox" style="width:28px;height:28px;border-radius:8px;object-fit:cover;flex-shrink:0">
+    <div style="min-width:0">
+      <h1>NadiVox Remote</h1>
+      <span id="now-mini">Menghubungkan...</span>
+    </div>
+  </div>
+  <button class="pin-pill" onclick="promptPin()">PIN: <span id="pin-label">----</span></button>
+</header>
+
+<div class="wrap">
+  <section id="tab-viral" class="card">
+    <div id="viral-cats" class="cat-scroll"></div>
+    <div id="viral-notice"></div>
+    <div id="viral-list"></div>
+  </section>
+
+  <section id="tab-search" class="card hidden">
+    <div class="row" style="margin-bottom:8px">
+      <input id="guest-name" class="input" placeholder="Nama kamu (opsional)" style="padding:8px 10px;font-size:12px">
+    </div>
+    <div class="row">
+      <input id="q-input" class="input" placeholder="Cari lagu...">
+      <button class="btn" onclick="pasteQuery()">Tempel</button>
+      <button class="btn btn-primary" onclick="doSearch()">Cari</button>
+    </div>
+    <div class="chips">
+      <button class="chip" onclick="chip('karaoke')">Karaoke</button>
+      <button class="chip" onclick="chip('nada cewek')">Nada Cewek</button>
+      <button class="chip" onclick="chip('nada cowok')">Nada Cowok</button>
+      <button class="chip" onclick="chip('koplo')">Koplo</button>
+      <button class="chip" onclick="chip('duet')">Duet</button>
+    </div>
+    <div id="search-notice"></div>
+    <div id="search-list"></div>
+  </section>
+
+  <section id="tab-songbook" class="card hidden">
+    <input id="sb-filter" class="input" placeholder="Filter artis atau judul..." oninput="renderSongbook()">
+    <div id="sb-list"></div>
+  </section>
+
+  <section id="tab-queue" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <strong style="font-size:14px">Antrean (<span id="q-count">0</span>)</strong>
+      <button class="btn btn-sm btn-danger" onclick="post('/api/queue/clear')">Bersihkan</button>
+    </div>
+    <div id="q-list"></div>
+  </section>
+
+  <section id="tab-ctrl" class="card hidden">
+    <div style="margin-bottom:10px">
+      <div style="font-size:11px;color:#fdba74;font-weight:700">SEDANG DIPUTAR</div>
+      <div id="ctrl-title" style="font-size:15px;font-weight:800;margin-top:4px">-</div>
+    </div>
+    <div class="seek-row">
+      <span id="r-cur">0:00</span>
+      <input id="r-seek" type="range" min="0" max="100" value="0" style="flex:1;accent-color:#f97316" onchange="seekRemote(this.value)">
+      <span id="r-dur">0:00</span>
+    </div>
+    <div class="row" style="margin-bottom:16px">
+      <button class="btn" onclick="post('/api/queue/prev')">⏮</button>
+      <button class="btn btn-primary" style="flex:1" id="ctrl-toggle" onclick="post('/api/control',{action:'toggle'})">Putar / Jeda</button>
+      <button class="btn" onclick="post('/api/queue/next')">⏭</button>
+      <button class="btn" id="ctrl-repeat" onclick="post('/api/control',{action:'repeat'})">🔁</button>
+    </div>
+    <div style="margin-bottom:14px">
+      <div class="row" style="justify-content:space-between">
+        <span style="font-size:12px;font-weight:700">Volume: <span id="vol-val">85%</span></span>
+        <button id="mute-btn" class="btn btn-sm" onclick="post('/api/control',{action:'mute'})">Mute: OFF</button>
+      </div>
+      <input id="vol-slider" class="slider" type="range" min="0" max="100" value="85" oninput="byId('vol-val').textContent=this.value+'%'" onchange="post('/api/control',{action:'volume',value:Number(this.value)})">
+    </div>
+    <div>
+      <span style="font-size:12px;font-weight:700">Tempo: <span id="spd-val">1.00x</span></span>
+      <div class="speed-grid">
+        <button class="btn btn-sm" onclick="post('/api/control',{action:'speed',value:0.75})">0.75x</button>
+        <button class="btn btn-sm" onclick="post('/api/control',{action:'speed',value:0.85})">0.85x</button>
+        <button class="btn btn-sm" onclick="post('/api/control',{action:'speed',value:1})">1.00x</button>
+        <button class="btn btn-sm" onclick="post('/api/control',{action:'speed',value:1.15})">1.15x</button>
+        <button class="btn btn-sm" onclick="post('/api/control',{action:'speed',value:1.25})">1.25x</button>
+      </div>
+    </div>
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--rim)">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <strong style="font-size:13px">Rekaman Karaoke</strong>
+        <button class="btn btn-sm" onclick="loadRemoteRecordings()">↻ Muat</button>
+      </div>
+      <div id="r-rec-list"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs">
+  <button class="tab active" data-t="viral" onclick="switchTab('viral')">Viral</button>
+  <button class="tab" data-t="search" onclick="switchTab('search')">Cari</button>
+  <button class="tab" data-t="songbook" onclick="switchTab('songbook')">Songbook</button>
+  <button class="tab" data-t="queue" onclick="switchTab('queue')">Antrean</button>
+  <button class="tab" data-t="ctrl" onclick="switchTab('ctrl')">Kontrol</button>
+</nav>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const byId = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTime = sec => {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const m = Math.floor(s / 60), r = s % 60;
+  return `${m}:${String(r).padStart(2,'0')}`;
+};
+const params = new URLSearchParams(location.search);
+let pin = params.get('pin') || localStorage.getItem('katube_pin') || '';
+if (params.get('pin')) localStorage.setItem('katube_pin', pin);
+byId('guest-name').value = localStorage.getItem('katube_name') || '';
+byId('guest-name').addEventListener('change', () => localStorage.setItem('katube_name', byId('guest-name').value.trim()));
+
+let state = { queue: [], playback: { current_uid: null, status: 'idle', volume: 85, speed: 1, muted: false, repeat_one: false, position_sec: 0, duration_sec: 0 } };
+let viralCats = [
+  { id: 'viral', label: 'Viral' }, { id: 'pop', label: 'Pop' }, { id: 'koplo', label: 'Koplo' },
+  { id: 'cewek', label: 'Cewek' }, { id: 'cowok', label: 'Cowok' }, { id: 'galau', label: 'Akustik' },
+  { id: 'nostalgia', label: 'Nostalgia' }, { id: 'barat', label: 'Barat' }
+];
+let activeViral = 'viral';
+let viralItems = [];
+let searchItems = [];
+let songbook = [];
+let toastTimer = null;
+
+function updatePinLabel() { byId('pin-label').textContent = pin || 'SET'; }
+updatePinLabel();
+
+function promptPin() {
+  const next = window.prompt('Masukkan 4 digit PIN dari menu QR Remote di layar utama:', pin);
+  if (next !== null) {
+    pin = next.trim();
+    localStorage.setItem('katube_pin', pin);
+    updatePinLabel();
+    toast('PIN diperbarui');
+  }
+}
+
+function toast(msg) {
+  const el = byId('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function switchTab(name) {
+  ['viral','search','songbook','queue','ctrl'].forEach(t => {
+    byId('tab-' + t).classList.toggle('hidden', t !== name);
+  });
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.t === name));
+  if (name === 'songbook' && !songbook.length) loadSongbook();
+  if (name === 'viral' && !viralItems.length) loadViral(activeViral);
+  if (name === 'ctrl') loadRemoteRecordings();
+}
+
+async function loadRemoteRecordings() {
+  const el = byId('r-rec-list');
+  if (!el) return;
+  try {
+    const list = await get('/api/recordings');
+    if (!list.length) {
+      el.innerHTML = '<div class="empty" style="padding:12px">Belum ada rekaman tersimpan.</div>';
+      return;
+    }
+    el.innerHTML = list.map(r => `
+      <div class="item" style="flex-direction:column;align-items:stretch">
+        <div class="row" style="justify-content:space-between">
+          <div class="info">
+            <div class="t">${esc(r.title)}</div>
+            <div class="s">${esc(r.preset)} · ${fmtTime(r.duration_sec)}</div>
+          </div>
+          <a class="btn btn-sm btn-primary" style="text-decoration:none" href="/api/recordings/download?id=${encodeURIComponent(r.id)}" download>⬇ Unduh</a>
+        </div>
+        <audio controls preload="none" style="width:100%;height:34px;margin-top:6px" src="/api/recordings/stream?id=${encodeURIComponent(r.id)}"></audio>
+      </div>`).join('');
+  } catch (_) {
+    el.innerHTML = '<div class="empty" style="padding:12px">Gagal memuat daftar rekaman.</div>';
+  }
+}
+
+async function get(path) {
+  const r = await fetch(path, { headers: { 'Accept': 'application/json' } });
+  const j = await r.json();
+  if (!r.ok || !j.ok) throw new Error(j.error || 'Gagal');
+  return j.data;
+}
+
+async function post(path, body) {
+  try {
+    const r = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Katube-Pin': pin },
+      body: JSON.stringify(body || {})
+    });
+    const j = await r.json();
+    if (r.status === 403) {
+      toast('PIN salah — ketuk PIN di kanan atas');
+      return null;
+    }
+    if (!r.ok || !j.ok) throw new Error(j.error || 'Gagal');
+    await poll();
+    return j;
+  } catch (e) {
+    toast(e.message || 'Gagal mengirim perintah');
+    return null;
+  }
+}
+
+function seekRemote(pct) {
+  const dur = (state.playback && state.playback.duration_sec) || 0;
+  if (dur > 0) post('/api/control', { action: 'seek', value: (Number(pct) / 100) * dur });
+}
+
+async function poll() {
+  try {
+    state = await get('/api/state');
+    renderState();
+  } catch (_) {
+    byId('now-mini').textContent = 'Terputus dari layar utama';
+  }
+}
+
+function renderState() {
+  const pb = state.playback || {};
+  const cur = state.queue.find(q => q.uid === pb.current_uid);
+  byId('now-mini').textContent = cur ? ('Memutar: ' + cur.song.title) : 'Standby · Siap karaoke';
+  byId('ctrl-title').textContent = cur ? cur.song.title : 'Belum ada lagu diputar';
+  byId('ctrl-toggle').textContent = pb.status === 'paused' ? '▶ Putar' : '⏸ Jeda';
+  byId('ctrl-repeat').classList.toggle('btn-active', !!pb.repeat_one);
+  const pos = pb.position_sec || 0, dur = pb.duration_sec || 0;
+  byId('r-cur').textContent = fmtTime(pos);
+  byId('r-dur').textContent = fmtTime(dur);
+  byId('r-seek').value = dur > 0 ? String(Math.min(100, Math.round((pos / dur) * 1000) / 10)) : '0';
+  byId('vol-val').textContent = (pb.volume ?? 85) + '%';
+  byId('vol-slider').value = String(pb.volume ?? 85);
+  byId('mute-btn').textContent = pb.muted ? 'Mute: ON' : 'Mute: OFF';
+  byId('spd-val').textContent = Number(pb.speed || 1).toFixed(2) + 'x';
+  byId('q-count').textContent = String(state.queue.length);
+
+  if (!state.queue.length) {
+    byId('q-list').innerHTML = '<div class="empty">Antrean masih kosong.</div>';
+    return;
+  }
+  byId('q-list').innerHTML = state.queue.map(item => {
+    const act = item.uid === pb.current_uid;
+    return `<div class="item ${act ? 'active' : ''}">
+      <img class="thumb" src="${esc(item.song.thumbnail)}" alt="" loading="lazy">
+      <div class="info">
+        <div class="t">${esc(item.song.title)}</div>
+        <div class="s">${esc(item.added_by || 'Remote')}</div>
+      </div>
+      <div class="act">
+        ${act ? '' : `<button class="btn btn-sm" onclick="post('/api/queue/play',{uid:${item.uid}})">▶</button>
+                      <button class="btn btn-sm" onclick="post('/api/queue/prioritize',{uid:${item.uid}})">↑</button>`}
+        <button class="btn btn-sm btn-danger" onclick="post('/api/queue/remove',{uid:${item.uid}})">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderViralCats() {
+  byId('viral-cats').innerHTML = viralCats.map(c =>
+    `<button class="pill ${c.id === activeViral ? 'active' : ''}" onclick="loadViral('${esc(c.id)}')">${esc(c.label)}</button>`
+  ).join('');
+}
+
+async function loadViral(catId) {
+  activeViral = catId || 'viral';
+  renderViralCats();
+  byId('viral-notice').innerHTML = '';
+  byId('viral-list').innerHTML = '<div class="empty">Memuat video viral...</div>';
+  try {
+    const data = await get('/api/trending?cat=' + encodeURIComponent(activeViral));
+    if (Array.isArray(data.categories) && data.categories.length) {
+      viralCats = data.categories;
+      renderViralCats();
+    }
+    viralItems = data.items || [];
+    if (data.notice) byId('viral-notice').innerHTML = `<div class="notice">${esc(data.notice)}</div>`;
+    if (!viralItems.length) {
+      byId('viral-list').innerHTML = '<div class="empty">Tidak ada video.</div>';
+      return;
+    }
+    byId('viral-list').innerHTML = viralItems.map((it, i) => `
+      <div class="item">
+        <img class="thumb" src="${esc(it.thumbnail)}" alt="" loading="lazy">
+        <div class="info">
+          <div class="t">${esc(it.title)}</div>
+          <div class="s">${esc(it.channel)}${it.duration ? ' · ' + esc(it.duration) : ''}</div>
+        </div>
+        <div class="act">
+          <button class="btn btn-sm" onclick="addViral(${i},false)">+</button>
+          <button class="btn btn-sm btn-primary" onclick="addViral(${i},true)">▶</button>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    byId('viral-notice').innerHTML = `<div class="notice err">${esc(e.message)}</div>`;
+    byId('viral-list').innerHTML = '';
+  }
+}
+
+async function addViral(i, playNow) {
+  const song = viralItems[i];
+  if (!song) return;
+  const who = byId('guest-name').value.trim() || 'Remote';
+  const res = await post('/api/queue/add', { song, added_by: who, play_now: playNow });
+  if (res) toast(playNow ? 'Memutar sekarang' : 'Masuk antrean');
+}
+
+async function pasteQuery() {
+  const inp = byId('q-input');
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      const txt = (await navigator.clipboard.readText() || '').trim();
+      if (txt) {
+        inp.value = txt;
+        doSearch();
+        return;
+      }
+    }
+  } catch (_) {}
+  inp.focus();
+  toast('Tekan lama kolom lalu pilih Tempel');
+}
+
+function chip(word) {
+  const inp = byId('q-input');
+  if (!inp.value.toLowerCase().includes(word.toLowerCase())) {
+    inp.value = (inp.value.trim() ? inp.value.trim() + ' ' : '') + word;
+  }
+  doSearch();
+}
+
+async function doSearch() {
+  const q = byId('q-input').value.trim();
+  if (!q) return;
+  byId('search-notice').innerHTML = '';
+  byId('search-list').innerHTML = '<div class="empty">Mencari...</div>';
+  try {
+    const data = await get('/api/search?q=' + encodeURIComponent(q));
+    searchItems = data.items || [];
+    if (data.notice) byId('search-notice').innerHTML = `<div class="notice">${esc(data.notice)}</div>`;
+    if (!searchItems.length) {
+      byId('search-list').innerHTML = '<div class="empty">Tidak ada hasil.</div>';
+      return;
+    }
+    byId('search-list').innerHTML = searchItems.map((it, i) => `
+      <div class="item">
+        <img class="thumb" src="${esc(it.thumbnail)}" alt="" loading="lazy">
+        <div class="info">
+          <div class="t">${esc(it.title)}</div>
+          <div class="s">${esc(it.channel)}${it.duration ? ' · ' + esc(it.duration) : ''}</div>
+        </div>
+        <div class="act">
+          <button class="btn btn-sm" onclick="addSong(${i},false)">+</button>
+          <button class="btn btn-sm btn-primary" onclick="addSong(${i},true)">▶</button>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    byId('search-notice').innerHTML = `<div class="notice err">${esc(e.message)}</div>`;
+    byId('search-list').innerHTML = '';
+  }
+}
+
+async function addSong(i, playNow) {
+  const song = searchItems[i];
+  if (!song) return;
+  const who = byId('guest-name').value.trim() || 'Remote';
+  const res = await post('/api/queue/add', { song, added_by: who, play_now: playNow });
+  if (res) toast(playNow ? 'Memutar sekarang' : 'Masuk antrean');
+}
+
+async function loadSongbook() {
+  try {
+    songbook = await get('/api/songbook');
+    renderSongbook();
+  } catch (e) {
+    byId('sb-list').innerHTML = `<div class="notice err">${esc(e.message)}</div>`;
+  }
+}
+
+function renderSongbook() {
+  const f = byId('sb-filter').value.trim().toLowerCase();
+  const list = songbook.map((item, idx) => ({ item, idx })).filter(({ item }) =>
+    !f || (item.artist + ' ' + item.title + ' ' + item.category).toLowerCase().includes(f)
+  );
+  if (!list.length) {
+    byId('sb-list').innerHTML = '<div class="empty">Kosong.</div>';
+    return;
+  }
+  byId('sb-list').innerHTML = list.map(({ item, idx }) => `
+    <div class="item">
+      <div class="info">
+        <div class="t">${esc(item.title)}</div>
+        <div class="s">${esc(item.artist)} · ${esc(item.category)}${item.key_hint ? ' · ' + esc(item.key_hint) : ''}</div>
+      </div>
+      <div class="act">
+        ${item.id ? `<button class="btn btn-sm btn-primary" onclick="queueSb(${idx})">+</button>` : ''}
+        <button class="btn btn-sm" onclick="searchSb(${idx})">Cari</button>
+      </div>
+    </div>`).join('');
+}
+
+function searchSb(idx) {
+  const item = songbook[idx];
+  if (!item) return;
+  byId('q-input').value = item.artist + ' ' + item.title;
+  switchTab('search');
+  doSearch();
+}
+
+async function queueSb(idx) {
+  const item = songbook[idx];
+  if (!item || !item.id) return;
+  const who = byId('guest-name').value.trim() || 'Remote';
+  const res = await post('/api/queue/add', {
+    song: { id: item.id, title: item.artist + ' - ' + item.title, channel: 'Songbook', thumbnail: 'https://i.ytimg.com/vi/' + item.id + '/hqdefault.jpg', duration: null, source: 'songbook' },
+    added_by: who,
+    play_now: false
+  });
+  if (res) toast('Ditambahkan ke antrean');
+}
+
+byId('q-input').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+poll();
+loadViral('viral');
+setInterval(poll, 1500);
+</script>
+</body>
+</html>

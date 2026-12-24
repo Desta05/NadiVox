@@ -1,0 +1,2517 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NadiVox – Bebaskan Suara Mu</title>
+<link rel="icon" type="image/png" href="/api/icon.png">
+<style>
+:root{
+  --bg:#0c0908;
+  --panel:#16110e;
+  --panel2:#201813;
+  --panel3:#2b2019;
+  --line:#33261e;
+  --line-strong:#4f392a;
+  --text:#fff7ed;--muted:#b8a698;
+  --accent:#f97316;--accent2:#f59e0b;--warm:#fb923c;--coral:#ea580c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hidden{display:none!important}
+
+/* Scrollbars */
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#3a2b22;border-radius:999px}
+::-webkit-scrollbar-thumb:hover{background:#523c2f}
+
+.app{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--bg)}
+
+/* Top bar */
+.topbar{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap;z-index:20;
+  background:#140f0c;
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:9px;cursor:pointer;flex-shrink:0}
+.logo{
+  width:38px;height:38px;border-radius:10px;overflow:hidden;flex-shrink:0;
+}
+.brand h1{font-size:14px;font-weight:800;letter-spacing:.3px;line-height:1.1;color:#fff7ed}
+.brand span{font-size:10px;color:var(--muted);display:block}
+.top-search{
+  flex:1;min-width:190px;max-width:440px;display:flex;align-items:center;border-radius:999px;overflow:hidden;
+  background:#1f1712;
+  border:1px solid var(--line-strong);
+}
+.top-search:focus-within{border-color:#f97316}
+.top-search input{flex:1;background:transparent;border:0;outline:none;padding:8px 14px;font-size:12px;color:#fff;min-width:0}
+.top-search input::placeholder{color:#9a887a}
+.top-search button{padding:8px 14px;background:#2b2019;color:#fff7ed;font-size:12px;font-weight:700;border-left:1px solid var(--line)}
+.top-search button:hover{background:#f97316;color:#fff}
+.nav{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  padding:7px 11px;border-radius:10px;font-size:12px;font-weight:700;white-space:nowrap;
+  background:#241b15;
+  border:1px solid var(--line);color:#ffedd5;
+}
+.btn:hover{background:#31241c;border-color:var(--line-strong)}
+.btn-primary{
+  background:#ea580c;
+  border-color:#fb923c;color:#fff;
+}
+.btn-primary:hover{background:#f97316;border-color:#fdba74}
+.btn-active{
+  background:#3c2313;
+  border-color:#f97316;color:#fff;
+}
+.btn-danger{background:#3a1919;border-color:#7f2a2a;color:#fecaca}
+.btn-danger:hover{background:#4f2020;border-color:#b91c1c}
+.btn-sm{padding:5px 8px;font-size:11px;border-radius:8px}
+.btn-icon{padding:6px 9px;font-size:13px;min-width:32px}
+
+/* Main grid */
+.main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 314px;gap:12px;padding:12px}
+@media(max-width:920px){.main{grid-template-columns:1fr;grid-template-rows:1fr 205px;gap:10px;padding:10px}}
+
+/* Cinema / Fullscreen Mode */
+body.cinema .topbar,body.cinema .side{display:none!important}
+body.cinema .main{display:block;padding:0;gap:0}
+body.cinema .stage{border-radius:0;border:0;height:100vh;height:100dvh}
+.exit-cinema{
+  position:fixed;top:12px;right:12px;z-index:60;display:none;
+  background:#1a130f;border:1px solid var(--line-strong);color:#fff;
+  padding:8px 14px;border-radius:999px;font-size:12px;font-weight:700;
+}
+body.cinema .exit-cinema{display:inline-flex}
+
+/* Stage */
+.stage{
+  position:relative;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-height:0;
+  background:var(--panel);
+  border:1px solid var(--line);
+}
+.stage-view{position:relative;flex:1;min-height:0;overflow:hidden;background:#000}
+
+/* YouTube player layer (kept alive in DOM so audio keeps playing on Beranda) */
+#yt-wrap{position:absolute;inset:0;background:#000;z-index:1}
+#yt-player{position:absolute;inset:0;width:100%;height:100%}
+
+/* Error overlay inside player */
+.overlay-msg{
+  position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:rgba(10,8,7,.92);text-align:center;
+}
+.overlay-card{
+  max-width:440px;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px;align-items:center;
+  background:#1b1410;border:1px solid var(--line-strong);
+}
+.overlay-card h3{font-size:16px;font-weight:800;color:#fca5a5}
+.overlay-card p{font-size:12px;color:var(--muted);line-height:1.5}
+
+/* Home Feed */
+#home-feed{
+  position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;min-height:0;
+  background:#120d0a;
+}
+.feed-bar{
+  display:flex;align-items:center;gap:8px;padding:10px 12px;flex-shrink:0;
+  border-bottom:1px solid var(--line);
+  background:#16110e;
+}
+.cat-scroll{display:flex;align-items:center;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;padding-bottom:1px}
+.cat-scroll::-webkit-scrollbar{display:none}
+.pill{
+  padding:6px 13px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0;
+  background:#221914;border:1px solid var(--line);color:#e7d9cc;
+}
+.pill:hover{background:#2e221b;color:#fff;border-color:var(--line-strong)}
+.pill.active{
+  background:#f97316;
+  color:#fff;border-color:#fdba74;
+}
+.now-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;flex-shrink:0;font-size:12px;
+  background:#2b180d;
+  border-bottom:1px solid #7c3a14;
+}
+.now-banner span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed-body{flex:1;overflow-y:auto;padding:12px}
+.feed-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.feed-head h2{font-size:14px;font-weight:800;letter-spacing:.2px;color:#fff7ed}
+.feed-head .meta{font-size:11px;color:var(--muted)}
+.video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+@media(max-width:600px){.video-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}}
+.vcard{
+  border-radius:14px;overflow:hidden;display:flex;flex-direction:column;
+  background:#1c1510;
+  border:1px solid var(--line);
+}
+.vcard:hover{
+  border-color:#fb923c;
+  background:#251b14;
+}
+.vthumb-wrap{position:relative;aspect-ratio:16/9;background:#0f0b09;cursor:pointer;overflow:hidden}
+.vthumb-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.vdur{
+  position:absolute;right:7px;bottom:7px;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;
+  background:rgba(0,0,0,.82);border:1px solid rgba(255,255,255,.16);
+}
+.vbody{padding:10px;display:flex;flex-direction:column;gap:5px;flex:1}
+.vtitle{font-size:12px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.vchan{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vactions{display:flex;gap:6px;margin-top:auto;padding-top:5px}
+.vactions .btn{flex:1}
+
+/* Skeleton loading (lightweight flat blocks for TV) */
+.skel-thumb{aspect-ratio:16/9;background:#241b15}
+.skel-line{height:11px;border-radius:5px;background:#241b15}
+
+/* Now-playing bar */
+.nowbar{
+  padding:9px 14px 11px;display:flex;flex-direction:column;gap:6px;flex-shrink:0;
+  background:#140f0c;
+  border-top:1px solid var(--line);
+}
+.seek-row{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.seek-slider{flex:1;accent-color:#f97316;height:4px;cursor:pointer}
+.now-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.now-meta{min-width:0;flex:1}
+.now-meta .lbl{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:#fdba74}
+.now-meta .lbl::before{content:"";width:7px;height:7px;border-radius:999px;background:#f97316;flex-shrink:0}
+.now-meta .ttl{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.now-meta .ch{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.controls{display:flex;align-items:center;gap:5px;flex-shrink:0}
+
+/* Queue Sidebar */
+.side{
+  border-radius:16px;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  background:var(--panel);
+  border:1px solid var(--line);
+}
+.side-head{
+  display:flex;align-items:center;justify-content:space-between;padding:11px 13px;
+  border-bottom:1px solid var(--line);background:#1b1410;
+}
+.side-head h2{font-size:13px;font-weight:800;display:flex;align-items:center;gap:7px}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;
+  background:#2a1f18;border:1px solid var(--line-strong);color:#ffedd5;
+}
+.qlist{flex:1;overflow-y:auto;padding:9px;display:flex;flex-direction:column;gap:7px}
+.qitem{
+  position:relative;display:flex;align-items:center;gap:8px;padding:7px;border-radius:11px;overflow:hidden;
+  background:#1d1611;border:1px solid var(--line);
+}
+.qitem:hover{background:#271d16;border-color:var(--line-strong)}
+.qitem.active{
+  border-color:#f97316;
+  background:#2e1a0e;
+}
+.qitem.active::before{
+  content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 4px 4px 0;
+  background:#f97316;
+}
+.qnum{width:18px;font-size:10px;font-weight:800;color:var(--muted);text-align:center;flex-shrink:0}
+.thumb{width:60px;height:40px;border-radius:7px;object-fit:cover;background:#0f0b09;flex-shrink:0;border:1px solid var(--line)}
+.qinfo{min-width:0;flex:1}
+.qinfo .t{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qinfo .s{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.qact{display:flex;gap:3px;flex-shrink:0}
+.empty{text-align:center;color:var(--muted);font-size:12px;padding:24px 12px;line-height:1.5}
+
+/* Modals */
+.modal{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;z-index:50;
+  background:rgba(0,0,0,.78);
+}
+.dialog{
+  width:100%;max-width:700px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;border-radius:18px;
+  background:#18120e;
+  border:1px solid var(--line-strong);
+}
+.dialog.sm{max-width:460px}
+.dhead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);background:#201813}
+.dhead h3{font-size:15px;font-weight:800}
+.dbody{padding:15px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:8px;align-items:center}
+.input{
+  flex:1;width:100%;padding:9px 12px;border-radius:10px;font-size:13px;outline:none;color:#fff;
+  background:#0f0b09;border:1px solid var(--line-strong);
+}
+.input:focus{border-color:#f97316}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  padding:5px 11px;border-radius:999px;font-size:11px;font-weight:700;color:#e7d9cc;
+  background:#241b15;border:1px solid var(--line);
+}
+.chip:hover{background:#32251d;color:#fff;border-color:var(--line-strong)}
+.notice{
+  padding:10px 12px;border-radius:11px;font-size:12px;line-height:1.45;color:#fde68a;
+  background:#2d200d;border:1px solid #785217;
+}
+.notice.err{background:#351616;border-color:#7f2a2a;color:#fecaca}
+.res-list{display:flex;flex-direction:column;gap:8px}
+.res-item{
+  display:flex;align-items:center;gap:10px;padding:8px;border-radius:11px;
+  background:#201813;border:1px solid var(--line);
+}
+.res-item .thumb{width:84px;height:50px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{padding:6px 12px;border-radius:9px;font-size:11px;font-weight:700;background:#241b15;border:1px solid var(--line);color:#e7d9cc}
+.tab.active{background:#f97316;border-color:#fdba74;color:#fff}
+.qr-big{width:230px;height:230px;background:#fff;padding:12px;border-radius:16px;margin:0 auto;border:2px solid #fb923c}
+.qr-big img{width:100%;height:100%;display:block}
+.pin-box{font-size:28px;font-weight:900;letter-spacing:7px;text-align:center;color:#fdba74;padding:6px 0}
+.field label{display:block;font-size:12px;font-weight:700;color:#ffedd5;margin-bottom:5px}
+.hint{font-size:11px;color:var(--muted);line-height:1.45}
+.slider{width:100%;accent-color:#f97316}
+.speed-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.checkrow{display:flex;align-items:center;gap:8px;font-size:12px;color:#ffedd5}
+.toast{
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;
+  padding:9px 18px;border-radius:999px;font-size:12px;font-weight:700;z-index:90;opacity:0;pointer-events:none;transition:opacity .16s;
+  background:#221812;
+  border:1px solid #f97316;
+}
+.toast.show{opacity:1}
+/* Recording UI */
+.btn-rec-live{
+  background:#dc2626;
+  border-color:#f87171;color:#fff;
+}
+.btn-rec-live:hover{background:#ef4444}
+.rec-strip{
+  display:flex;align-items:center;gap:10px;padding:7px 14px;font-size:12px;font-weight:700;flex-shrink:0;
+  background:#2d1515;
+  border-bottom:1px solid #7f2a2a;
+}
+.rec-dot{width:9px;height:9px;border-radius:999px;background:#ef4444;flex-shrink:0}
+.meter{flex:1;max-width:220px;height:7px;border-radius:999px;background:#3a241f;overflow:hidden;border:1px solid var(--line)}
+.meter-fill{height:100%;width:0%;background:#f97316;border-radius:999px}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:520px){.mode-grid{grid-template-columns:1fr}}
+.preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:520px){.preset-grid{grid-template-columns:1fr}}
+.choice-card{
+  text-align:left;padding:11px;border-radius:12px;
+  background:#201813;border:1px solid var(--line);
+}
+.choice-card:hover{background:#2b2019;border-color:var(--line-strong)}
+.choice-card.active{
+  border-color:#f97316;
+  background:#341d10;
+}
+.choice-card strong{display:block;font-size:12px;margin-bottom:4px}
+.choice-card span{display:block;font-size:11px;color:var(--muted);line-height:1.35}
+.rec-card{
+  display:flex;flex-direction:column;gap:8px;padding:11px;border-radius:12px;
+  background:#201813;border:1px solid var(--line);
+}
+.rec-card audio{width:100%;height:34px;border-radius:8px}
+.rec-strip.armed{
+  background:#2e1d0d;
+  border-bottom-color:#8a5118;
+}
+.rec-strip.armed .rec-dot{background:#f59e0b}
+.rec-selected-card{
+  display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;
+  background:#2a190e;border:1px solid #9a4b17;
+}
+.rec-selected-card.empty-sel{
+  justify-content:center;color:var(--muted);font-size:12px;padding:12px;
+  background:#1c1510;border:1px dashed var(--line-strong);
+}
+.rec-selected-card .thumb{width:76px;height:44px}
+.rec-picker-panel{
+  display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;
+  background:#130e0b;border:1px solid var(--line);
+}
+.rec-picker-list{
+  display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;padding-right:2px;
+}
+.rec-picker-item{
+  display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:10px;
+  background:#1f1712;border:1px solid var(--line);cursor:pointer;
+}
+.rec-picker-item:hover{background:#2a1f18;border-color:#fb923c}
+.rec-picker-item.selected{
+  background:#341d10;border-color:#f97316;
+}
+.rec-picker-item .thumb{width:64px;height:38px}
+.btn:disabled{opacity:.48;cursor:not-allowed}
+
+/* TV / D-Pad Remote Navigation Focus (zero-blur crisp ring) */
+:focus{outline:none}
+.tv-focus{
+  outline:3px solid #fff7ed!important;
+  outline-offset:2px;
+  box-shadow:0 0 0 5px #f97316!important;
+  position:relative;
+  z-index:15;
+}
+.rec-picker-item.tv-focus{
+  background:#362013!important;
+  border-color:#fff7ed!important;
+}
+.tv-card-active{
+  border-color:#fb923c!important;
+  background:#261b14!important;
+}
+.tv-editing{
+  border-color:#fff7ed!important;
+  background:#241812!important;
+  box-shadow:0 0 0 3px #f97316!important;
+}
+.seek-slider.tv-focus,.slider.tv-focus{
+  border-radius:999px;
+}
+</style>
+</head>
+<body>
+<button class="exit-cinema" onclick="setCinemaMode(false)">✕ Keluar Fullscreen</button>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand" data-tv-skip="1" onclick="showHome()">
+      <div class="logo" aria-hidden="true">
+        <img src="/api/icon.png" alt="NadiVox" style="width:100%;height:100%;object-fit:cover;display:block">
+      </div>
+      <div>
+        <h1>NadiVox</h1>
+        <span>Bebaskan Suara Mu</span>
+      </div>
+    </div>
+
+    <form class="top-search" onsubmit="submitHeaderSearch(event)">
+      <input id="header-search-input" placeholder="Cari lagu..." autocomplete="off">
+      <button type="submit">Cari</button>
+    </form>
+
+    <nav class="nav">
+      <button id="btn-home" class="btn btn-active" onclick="showHome()">Beranda</button>
+      <button id="btn-player" class="btn hidden" onclick="showPlayer()">Pemutar</button>
+      <button class="btn" onclick="openSongbook()">Songbook</button>
+      <button class="btn" onclick="openStats()">Top Putar</button>
+      <button class="btn" onclick="openModal('audio-modal')">Audio</button>
+      <button id="btn-record" class="btn" onclick="onRecordBtnClick()">🎙 Rekam</button>
+      <button class="btn" onclick="openRecordingsModal()">Rekaman</button>
+      <button class="btn" onclick="openQrModal()">QR Remote</button>
+      <button class="btn" onclick="openModal('settings-modal')">Pengaturan</button>
+      <button class="btn" onclick="toggleCinemaMode()">Fullscreen</button>
+    </nav>
+  </header>
+
+  <div id="rec-strip" class="rec-strip hidden">
+    <span class="rec-dot"></span>
+    <span id="rec-strip-label">Merekam 0:00</span>
+    <div id="rec-meter-wrap" class="meter"><div id="rec-meter-fill" class="meter-fill"></div></div>
+    <button id="rec-strip-action" class="btn btn-sm btn-rec-live" style="animation:none;margin-left:auto" onclick="onRecStripAction()">⏹ Stop &amp; Simpan</button>
+  </div>
+
+  <main class="main">
+    <section class="stage">
+      <div class="stage-view">
+        <!-- YouTube Player Layer (kept alive in DOM) -->
+        <div id="yt-wrap">
+          <div id="yt-player"></div>
+          <div id="yt-error-overlay" class="overlay-msg hidden">
+            <div class="overlay-card">
+              <h3>Video Tidak Dapat Diputar</h3>
+              <p id="yt-error-text">Pemilik video membatasi pemutaran embed di aplikasi ini.</p>
+              <div class="row" style="flex-wrap:wrap;justify-content:center">
+                <button class="btn btn-primary" onclick="searchAlternativeForCurrent()">Cari Versi Lain</button>
+                <button class="btn" onclick="skipFromError()">Lewati Sekarang</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- YouTube-style Viral Karaoke Dashboard -->
+        <div id="home-feed">
+          <div class="feed-bar">
+            <div id="cat-scroll" class="cat-scroll"></div>
+            <button class="btn btn-sm" onclick="loadTrending(activeTrendingCat, true)" title="Segarkan">↻ Segarkan</button>
+          </div>
+          <div id="home-now-banner" class="now-banner hidden">
+            <span id="home-now-text">Sedang memutar...</span>
+            <button class="btn btn-sm btn-primary" onclick="showPlayer()">Kembali ke Video</button>
+          </div>
+          <div class="feed-body">
+            <div class="feed-head">
+              <h2 id="feed-title">Viral Indonesia</h2>
+              <span class="meta" id="feed-meta">Memuat video karaoke...</span>
+            </div>
+            <div id="feed-notice" style="margin-bottom:10px"></div>
+            <div id="video-grid" class="video-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Now Playing & Seek Bar -->
+      <div class="nowbar">
+        <div class="seek-row">
+          <span id="time-cur">0:00</span>
+          <input id="seek-slider" type="range" min="0" max="100" value="0" class="seek-slider"
+                 oninput="onSeekInput(this.value)" onchange="onSeekCommit(this.value)">
+          <span id="time-dur">0:00</span>
+        </div>
+        <div class="now-row">
+          <div class="now-meta">
+            <div class="lbl" id="now-status">MENUNGGU LAGU</div>
+            <div class="ttl" id="now-title">Pilih video karaoke di Beranda</div>
+            <div class="ch" id="now-channel">Atau gunakan kolom Cari / Songbook</div>
+          </div>
+          <div class="controls">
+            <button class="btn btn-sm btn-icon" title="Sebelumnya / Ulangi" onclick="apiPost('/api/queue/prev')">⏮</button>
+            <button class="btn btn-sm" id="btn-toggle" onclick="sendControl('toggle')">Putar</button>
+            <button class="btn btn-sm btn-primary btn-icon" title="Selanjutnya" onclick="apiPost('/api/queue/next')">⏭</button>
+            <button class="btn btn-sm btn-icon" id="btn-repeat" title="Ulangi 1 lagu" onclick="sendControl('repeat')">🔁</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="side-head">
+        <h2>Antrean <span class="badge" id="queue-count">0</span></h2>
+        <button class="btn btn-sm btn-danger" onclick="clearQueue()">Bersihkan</button>
+      </div>
+      <div id="queue-list" class="qlist">
+        <div class="empty">Antrean masih kosong.<br>Pilih lagu viral di <strong>Beranda</strong> atau klik <strong>+ Antrean</strong>.</div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- Search Modal -->
+<div id="search-modal" class="modal hidden" onclick="backdropClose(event,'search-modal')">
+  <div class="dialog">
+    <div class="dhead">
+      <h3>Hasil Pencarian YouTube</h3>
+      <button class="btn btn-sm" onclick="closeModal('search-modal')">Tutup</button>
+    </div>
+    <div class="dbody">
+      <div class="row">
+        <input id="search-input" class="input" placeholder="Cari lagu...">
+        <button id="search-btn" class="btn btn-primary" onclick="doSearch()">Cari</button>
+      </div>
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <div class="chips">
+          <button class="chip" onclick="appendChip('karaoke')">Karaoke</button>
+          <button class="chip" onclick="appendChip('nada cewek')">Nada Cewek</button>
+          <button class="chip" onclick="appendChip('nada cowok')">Nada Cowok</button>
+          <button class="chip" onclick="appendChip('koplo')">Koplo</button>
+          <button class="chip" onclick="appendChip('duet')">Duet</button>
+          <button class="chip" onclick="appendChip('akustik')">Akustik</button>
+        </div>
+        <label class="checkrow"><input type="checkbox" id="chk-karaoke" checked> Otomatis tambah "karaoke"</label>
+      </div>
+      <div id="search-notice"></div>
+      <div id="search-results" class="res-list">
+        <div class="empty">Ketik judul lagu atau nama artis untuk mencari lagu.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Songbook Modal -->
+<div id="songbook-modal" class="modal hidden" onclick="backdropClose(event,'songbook-modal')">
+  <div class="dialog">
+    <div class="dhead">
+      <h3>Songbook Lokal</h3>
+      <button class="btn btn-sm" onclick="closeModal('songbook-modal')">Tutup</button>
+    </div>
+    <div class="dbody">
+      <div class="row">
+        <input id="sb-filter" class="input" placeholder="Filter artis atau judul..." oninput="renderSongbook()">
+        <button class="btn btn-primary" onclick="toggleAddSongForm()">+ Tambah</button>
+      </div>
+      <div id="sb-add-form" class="hidden" style="background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px">
+        <div class="row">
+          <input id="sb-artist" class="input" placeholder="Artis">
+          <input id="sb-title" class="input" placeholder="Judul lagu">
+        </div>
+        <div class="row">
+          <input id="sb-cat" class="input" placeholder="Kategori (mis. Pop Indonesia)">
+          <input id="sb-hint" class="input" placeholder="Catatan nada (opsional)">
+        </div>
+        <div class="row">
+          <input id="sb-url" class="input" placeholder="URL/ID YouTube (opsional, agar bisa langsung putar)">
+          <button class="btn btn-primary" onclick="saveSongbookEntry()">Simpan</button>
+        </div>
+      </div>
+      <div id="sb-tabs" class="tabs"></div>
+      <div id="sb-list" class="res-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Stats Modal -->
+<div id="stats-modal" class="modal hidden" onclick="backdropClose(event,'stats-modal')">
+  <div class="dialog sm">
+    <div class="dhead">
+      <h3>Top Pemutaran Lokal</h3>
+      <button class="btn btn-sm" onclick="closeModal('stats-modal')">Tutup</button>
+    </div>
+    <div class="dbody">
+      <div id="stats-list" class="res-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Audio & Tempo Modal -->
+<div id="audio-modal" class="modal hidden" onclick="backdropClose(event,'audio-modal')">
+  <div class="dialog sm">
+    <div class="dhead">
+      <h3>Audio &amp; Tempo</h3>
+      <button class="btn btn-sm" onclick="closeModal('audio-modal')">Tutup</button>
+    </div>
+    <div class="dbody">
+      <div class="field">
+        <label>Volume: <span id="vol-label">85%</span></label>
+        <input id="vol-slider" type="range" min="0" max="100" value="85" class="slider" oninput="byId('vol-label').textContent=this.value+'%'" onchange="sendControl('volume',Number(this.value))">
+      </div>
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div style="font-size:13px;font-weight:700">Bisukan layar utama</div>
+          <div class="hint">Matikan suara tanpa menghentikan video</div>
+        </div>
+        <button id="mute-btn" class="btn" onclick="sendControl('mute')">OFF</button>
+      </div>
+      <div class="field">
+        <label>Kecepatan Putar (Tempo): <span id="speed-label">1.00x</span></label>
+        <div class="speed-grid">
+          <button class="btn btn-sm" onclick="sendControl('speed',0.75)">0.75x</button>
+          <button class="btn btn-sm" onclick="sendControl('speed',0.85)">0.85x</button>
+          <button class="btn btn-sm" onclick="sendControl('speed',1)">1.00x</button>
+          <button class="btn btn-sm" onclick="sendControl('speed',1.15)">1.15x</button>
+          <button class="btn btn-sm" onclick="sendControl('speed',1.25)">1.25x</button>
+        </div>
+      </div>
+      <p class="hint">Catatan: Nada dasar (pitch) tidak dapat diubah melalui YouTube IFrame Player. Gunakan kategori/filter "Nada Cewek" atau "Nada Cowok".</p>
+    </div>
+  </div>
+</div>
+
+<!-- QR Remote Modal (ONLY here, not on main dashboard) -->
+<div id="qr-modal" class="modal hidden" onclick="backdropClose(event,'qr-modal')">
+  <div class="dialog sm">
+    <div class="dhead">
+      <h3>QR Remote HP (Wi-Fi Lokal)</h3>
+      <button class="btn btn-sm" onclick="closeModal('qr-modal')">Tutup</button>
+    </div>
+    <div class="dbody" style="text-align:center">
+      <div class="qr-big"><img id="qr-img" src="/api/qr.svg" alt="QR Code Remote"></div>
+      <div class="pin-box" id="qr-pin">----</div>
+      <p class="hint" style="word-break:break-all" id="qr-url">Memuat alamat remote...</p>
+      <p class="hint">Pastikan HP dan perangkat ini terhubung ke jaringan Wi-Fi yang sama.</p>
+      <button class="btn btn-sm" style="margin:0 auto" onclick="refreshQr()">↻ Muat Ulang QR</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settings-modal" class="modal hidden" onclick="backdropClose(event,'settings-modal')">
+  <div class="dialog sm">
+    <div class="dhead">
+      <h3>Pengaturan</h3>
+      <button class="btn btn-sm" onclick="closeModal('settings-modal')">Tutup</button>
+    </div>
+    <div class="dbody">
+      <div class="field">
+        <label>Mesin Pencarian Aktif</label>
+        <div class="badge" id="cfg-mode-badge">Memuat...</div>
+      </div>
+      <div class="field">
+        <label>YouTube Data API v3 Key (Opsional)</label>
+        <input id="cfg-apikey" type="password" class="input" placeholder="AIzaSy... (opsional, pakai NewPipeExtractor jika kosong)">
+        <div class="hint" style="margin-top:6px">Status: <strong id="cfg-status">Belum diatur</strong>. Disimpan lokal di <code>config.json</code> dan tidak dikirim ke remote HP.</div>
+      </div>
+      <label class="checkrow"><input type="checkbox" id="cfg-karaoke" checked> Otomatis tambahkan kata "karaoke" saat pencarian</label>
+      <label class="checkrow"><input type="checkbox" id="cfg-autoskip" checked> Otomatis lewati video jika embed dibatasi YouTube</label>
+      <div class="hint">Alamat LAN saat ini: <strong id="cfg-lan">-</strong></div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn btn-danger btn-sm" onclick="clearApiKey()">Hapus Key</button>
+        <button class="btn btn-primary" onclick="saveConfig()">Simpan Pengaturan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Record Setup Modal -->
+<div id="record-setup-modal" class="modal hidden" onclick="backdropClose(event,'record-setup-modal')">
+  <div class="dialog">
+    <div class="dhead">
+      <h3>Rekam Suara Karaoke</h3>
+      <button class="btn btn-sm" onclick="closeModal('record-setup-modal')">Tutup</button>
+    </div>
+    <div class="dbody">
+      <div class="field">
+        <label>1. Pilih Lagu Karaoke</label>
+        <div id="rec-selected-card" class="rec-selected-card empty-sel">Pilih lagu di bawah terlebih dahulu</div>
+        <div id="rec-picker-panel" class="rec-picker-panel" style="margin-top:8px">
+          <div class="tabs">
+            <button type="button" id="rec-tab-viral" class="tab active" onclick="switchRecPickerTab('viral')">Viral</button>
+            <button type="button" id="rec-tab-search" class="tab" onclick="switchRecPickerTab('search')">Cari YouTube</button>
+            <button type="button" id="rec-tab-queue" class="tab" onclick="switchRecPickerTab('queue')">Antrean</button>
+            <button type="button" id="rec-tab-songbook" class="tab" onclick="switchRecPickerTab('songbook')">Songbook</button>
+          </div>
+          <div id="rec-search-row" class="row hidden">
+            <input id="rec-search-input" class="input" placeholder="Cari lagu...">
+            <button type="button" id="rec-search-btn" class="btn btn-sm btn-primary" onclick="searchForRecord()">Cari</button>
+          </div>
+          <div id="rec-picker-notice"></div>
+          <div id="rec-picker-list" class="rec-picker-list"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label>2. Pilih Mode Rekaman</label>
+        <div class="mode-grid">
+          <button type="button" id="mode-mic" class="choice-card active" onclick="selectRecMode('mic')">
+            <strong>🎤 Mic / Speaker</strong>
+            <span>Rekam vokal + suara musik dari speaker ruangan. Stabil di semua Android.</span>
+          </button>
+          <button type="button" id="mode-mix" class="choice-card" onclick="selectRecMode('mix')">
+            <strong>🎧 Headset + Musik Layar</strong>
+            <span>Rekam vokal headset + audio internal YouTube (Android 10+, muncul izin sistem).</span>
+          </button>
+        </div>
+      </div>
+      <div class="field">
+        <label>3. Efek Audio Otomatis (DSP Rust)</label>
+        <div class="preset-grid">
+          <button type="button" id="preset-karaoke" class="choice-card active" onclick="selectRecPreset('karaoke')">
+            <strong>✨ Karaoke Reverb</strong>
+            <span>Reverb hangat + auto-volume</span>
+          </button>
+          <button type="button" id="preset-studio" class="choice-card" onclick="selectRecPreset('studio')">
+            <strong>🎙 Studio Clean</strong>
+            <span>Kompresor rapi + reverb tipis</span>
+          </button>
+          <button type="button" id="preset-natural" class="choice-card" onclick="selectRecPreset('natural')">
+            <strong>🔊 Natural</strong>
+            <span>Filter dengung + normalizer</span>
+          </button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Judul Rekaman (opsional)</label>
+        <input id="rec-title-input" class="input" placeholder="Otomatis pakai judul lagu yang dipilih">
+      </div>
+      <label class="checkrow"><input type="checkbox" id="rec-autostop" checked> Otomatis berhenti &amp; simpan saat lagu selesai</label>
+      <p class="hint" id="rec-platform-note">Setelah menekan tombol di bawah, lagu terpilih akan diputar dan rekaman otomatis dimulai begitu lagu mulai berjalan.</p>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn" onclick="closeModal('record-setup-modal')">Batal</button>
+        <button id="rec-start-btn" class="btn btn-primary" onclick="confirmStartRecording()">● Putar &amp; Otomatis Rekam</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recordings Library Modal -->
+<div id="recordings-modal" class="modal hidden" onclick="backdropClose(event,'recordings-modal')">
+  <div class="dialog">
+    <div class="dhead">
+      <h3>Daftar Rekaman Karaoke</h3>
+      <button class="btn btn-sm" onclick="closeModal('recordings-modal')">Tutup</button>
+    </div>
+    <div class="dbody">
+      <p class="hint">Rekaman tersimpan lokal di perangkat ini. Anda bisa simpan langsung ke folder <strong>Downloads/NadiVox</strong> atau unduh dari HP lain lewat menu <strong>QR Remote</strong>.</p>
+      <div id="recordings-list" class="res-list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const byId = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTime = sec => {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}` : `${m}:${String(r).padStart(2,'0')}`;
+};
+
+let appState = {
+  queue: [],
+  playback: { current_uid: null, status: 'idle', volume: 85, speed: 1, muted: false, repeat_one: false, position_sec: 0, duration_sec: 0, pending_cmd_id: 0 },
+  has_api_key: false,
+  has_builtin_search: false,
+  default_append_karaoke: true,
+  auto_skip_on_error: true,
+  pin: '',
+  lan_ip: ''
+};
+let trendingCategories = [
+  { id: 'viral', label: 'Viral Indonesia' },
+  { id: 'pop', label: 'Pop Indonesia' },
+  { id: 'koplo', label: 'Dangdut & Koplo' },
+  { id: 'cewek', label: 'Nada Cewek' },
+  { id: 'cowok', label: 'Nada Cowok' },
+  { id: 'galau', label: 'Akustik & Galau' },
+  { id: 'nostalgia', label: 'Nostalgia' },
+  { id: 'barat', label: 'Barat Hits' }
+];
+let activeTrendingCat = 'viral';
+let trendingItems = [];
+let searchItems = [];
+let songbookItems = [];
+let statItems = [];
+let activeSbCategory = 'Semua';
+let viewMode = 'home'; // 'home' | 'player'
+let ytPlayer = null;
+let ytReady = false;
+let loadedUid = null;
+let lastCmdId = 0;
+let lastVol = -1;
+let lastMuted = null;
+let lastSpeed = -1;
+let ignoreEndedUntil = 0;
+let lastReportAt = 0;
+let isSeeking = false;
+let errorSkipTimer = null;
+let toastTimer = null;
+
+function toast(msg) {
+  const el = byId('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function openModal(id) {
+  const el = byId(id);
+  if (!el || !el.classList.contains('hidden')) return;
+  if (tvTextEditingEl) exitTvTextEdit(true);
+  tvModalFocusStack.push({ id, prevEl: tvFocusedEl });
+  el.classList.remove('hidden');
+  setTimeout(() => {
+    const scope = el.querySelector('.dialog') || el;
+    const cands = getTvCandidates(scope);
+    if (cands.length) setTvFocus(cands[0], true);
+  }, 30);
+}
+function closeModal(id) {
+  const el = byId(id);
+  if (!el || el.classList.contains('hidden')) return;
+  if (tvTextEditingEl && el.contains(tvTextEditingEl)) exitTvTextEdit(true);
+  el.classList.add('hidden');
+  let restore = null;
+  for (let i = tvModalFocusStack.length - 1; i >= 0; i--) {
+    if (tvModalFocusStack[i].id === id) {
+      restore = tvModalFocusStack.splice(i, 1)[0].prevEl;
+      break;
+    }
+  }
+  setTimeout(() => {
+    const scope = getTvScope();
+    if (restore && restore.isConnected && scope.contains(restore) && isTvElVisible(restore)) {
+      setTvFocus(restore, false);
+    } else {
+      ensureTvFocus();
+    }
+  }, 20);
+}
+function backdropClose(ev, id) { if (ev.target && ev.target.id === id) closeModal(id); }
+
+function openQrModal() {
+  refreshQr();
+  openModal('qr-modal');
+}
+
+function refreshQr() {
+  byId('qr-img').src = '/api/qr.svg?t=' + Date.now();
+}
+
+function showHome() {
+  viewMode = 'home';
+  byId('home-feed').classList.remove('hidden');
+  byId('btn-home').classList.add('btn-active');
+  byId('btn-player').classList.remove('btn-active');
+  updateHomeNowBanner();
+  if (!getOpenModalEl()) {
+    setTimeout(() => ensureTvFocus(byId('btn-home')), 20);
+  }
+}
+
+function showPlayer() {
+  viewMode = 'player';
+  byId('home-feed').classList.add('hidden');
+  byId('btn-home').classList.remove('btn-active');
+  byId('btn-player').classList.add('btn-active');
+  byId('btn-player').classList.remove('hidden');
+  if (!getOpenModalEl()) {
+    setTimeout(() => ensureTvFocus(byId('btn-toggle')), 20);
+  }
+}
+
+function setCinemaMode(enable) {
+  document.body.classList.toggle('cinema', !!enable);
+  if (window.AndroidHost && typeof window.AndroidHost.setImmersive === 'function') {
+    try { window.AndroidHost.setImmersive(!!enable); } catch (_) {}
+  } else {
+    if (enable && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else if (!enable && document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }
+  if (enable) {
+    toast('Fullscreen TV: ◀/▶ seek · ▲/▼ volume · OK jeda · Back keluar');
+    setTvFocus(document.querySelector('.exit-cinema'), false);
+  } else {
+    setTimeout(() => ensureTvFocus(viewMode === 'player' ? byId('btn-toggle') : byId('btn-home')), 30);
+  }
+}
+
+window.exitCinemaMode = () => setCinemaMode(false);
+
+function toggleCinemaMode() {
+  const next = !document.body.classList.contains('cinema');
+  if (next && viewMode === 'home' && appState.playback.current_uid !== null) {
+    showPlayer();
+  }
+  setCinemaMode(next);
+}
+
+async function apiGet(path) {
+  const res = await fetch(path, { headers: { 'Accept': 'application/json' } });
+  const json = await res.json();
+  if (!res.ok || !json.ok) throw new Error(json.error || 'Permintaan gagal');
+  return json.data;
+}
+
+async function apiPost(path, body) {
+  try {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(body || {})
+    });
+    const json = await res.json();
+    if (!res.ok || !json.ok) throw new Error(json.error || 'Aksi gagal');
+    await pollState();
+    return json;
+  } catch (e) {
+    toast(e.message || 'Gagal memproses');
+    return null;
+  }
+}
+
+function sendControl(action, value) {
+  const payload = value === undefined ? { action } : { action, value };
+  apiPost('/api/control', payload);
+}
+
+function clearQueue() {
+  if (!appState.queue.length) return;
+  clearErrorOverlay();
+  apiPost('/api/queue/clear');
+  showHome();
+}
+
+/* ===== Viral Karaoke Dashboard ===== */
+function renderCategoryBar() {
+  byId('cat-scroll').innerHTML = trendingCategories.map(c =>
+    `<button class="pill ${c.id === activeTrendingCat ? 'active' : ''}" onclick="loadTrending('${esc(c.id)}', false)">${esc(c.label)}</button>`
+  ).join('');
+}
+
+function renderSkeletons() {
+  const cards = [];
+  for (let i = 0; i < 8; i++) {
+    cards.push(`<div class="vcard"><div class="skel-thumb"></div><div class="vbody"><div class="skel-line" style="width:92%"></div><div class="skel-line" style="width:65%"></div></div></div>`);
+  }
+  byId('video-grid').innerHTML = cards.join('');
+}
+
+async function loadTrending(catId, forceRefresh) {
+  activeTrendingCat = catId || 'viral';
+  renderCategoryBar();
+  const catObj = trendingCategories.find(c => c.id === activeTrendingCat);
+  byId('feed-title').textContent = catObj ? catObj.label : 'Karaoke Viral';
+  byId('feed-meta').textContent = forceRefresh ? 'Menyegarkan...' : 'Memuat video karaoke...';
+  byId('feed-notice').innerHTML = '';
+  renderSkeletons();
+
+  try {
+    const data = await apiGet('/api/trending?cat=' + encodeURIComponent(activeTrendingCat) + (forceRefresh ? '&refresh=1' : ''));
+    if (Array.isArray(data.categories) && data.categories.length) {
+      trendingCategories = data.categories;
+      renderCategoryBar();
+    }
+    trendingItems = data.items || [];
+    byId('feed-title').textContent = (data.category && data.category.label) || 'Karaoke Viral';
+    byId('feed-meta').textContent = `${trendingItems.length} video · ${data.cached ? 'Cache cepat' : (data.mode || 'Live')}`;
+    if (data.notice) {
+      byId('feed-notice').innerHTML = `<div class="notice">${esc(data.notice)} ${data.mode === 'no-api-key' ? '<button class="btn btn-sm" style="margin-left:6px" onclick="openModal(\'settings-modal\')">Buka Pengaturan</button>' : ''}</div>`;
+    }
+    if (!trendingItems.length) {
+      byId('video-grid').innerHTML = '<div class="empty" style="grid-column:1/-1">Belum ada video untuk kategori ini. Coba klik <strong>↻ Segarkan</strong> atau cari manual lewat kotak pencarian di atas.</div>';
+      return;
+    }
+    byId('video-grid').innerHTML = trendingItems.map((it, i) => `
+      <article class="vcard">
+        <div class="vthumb-wrap" onclick="addFromTrending(${i}, true)">
+          <img src="${esc(it.thumbnail)}" alt="" loading="lazy">
+          ${it.duration ? `<span class="vdur">${esc(it.duration)}</span>` : ''}
+        </div>
+        <div class="vbody">
+          <div class="vtitle" onclick="addFromTrending(${i}, true)">${esc(it.title)}</div>
+          <div class="vchan">${esc(it.channel || 'YouTube')}</div>
+          <div class="vactions">
+            <button class="btn btn-sm btn-primary" onclick="addFromTrending(${i}, true)">▶ Putar</button>
+            <button class="btn btn-sm" onclick="addFromTrending(${i}, false)">+ Antrean</button>
+          </div>
+        </div>
+      </article>`).join('');
+    if ((!tvFocusedEl || !tvFocusedEl.isConnected) && viewMode === 'home' && !getOpenModalEl()) {
+      const firstGridBtn = byId('video-grid').querySelector('button');
+      if (firstGridBtn) setTvFocus(firstGridBtn, false);
+    }
+  } catch (e) {
+    byId('feed-meta').textContent = 'Gagal memuat';
+    byId('feed-notice').innerHTML = `<div class="notice err">${esc(e.message || 'Gagal memuat video karaoke viral')} <button class="btn btn-sm" style="margin-left:6px" onclick="loadTrending('${esc(activeTrendingCat)}', true)">Coba Lagi</button></div>`;
+    byId('video-grid').innerHTML = '';
+  }
+}
+
+async function addFromTrending(index, playNow) {
+  const song = trendingItems[index];
+  if (!song) return;
+  const res = await apiPost('/api/queue/add', { song, added_by: 'Host', play_now: playNow });
+  if (res) {
+    toast(playNow ? 'Memutar: ' + song.title : 'Masuk antrean');
+    if (playNow) showPlayer();
+  }
+}
+
+/* ===== YouTube IFrame Player ===== */
+function onYouTubeIframeAPIReady() {
+  ytPlayer = new YT.Player('yt-player', {
+    width: '100%',
+    height: '100%',
+    host: 'https://www.youtube-nocookie.com',
+    playerVars: {
+      playsinline: 1,
+      rel: 0,
+      controls: 1,
+      iv_load_policy: 3,
+      modestbranding: 1,
+      origin: location.origin,
+      enablejsapi: 1
+    },
+    events: {
+      onReady: () => {
+        ytReady = true;
+        try {
+          const iframe = ytPlayer && ytPlayer.getIframe ? ytPlayer.getIframe() : null;
+          if (iframe) iframe.setAttribute('tabindex', '-1');
+        } catch (_) {}
+        syncPlayer();
+      },
+      onStateChange: (ev) => {
+        if (!ytPlayer || !window.YT) return;
+        const S = YT.PlayerState;
+        if (ev.data === S.ENDED) {
+          if (Date.now() < ignoreEndedUntil) return;
+          if (recActive && armedRec && armedRec.autoStop) {
+            armedRec = null;
+            stopRecordingNow();
+          }
+          const uid = appState.playback.current_uid;
+          if (uid !== null && uid !== undefined) {
+            fetch('/api/player/report', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ current_uid: uid, ended: true })
+            }).then(() => pollState()).catch(() => {});
+          }
+        } else if (ev.data === S.PLAYING) {
+          clearErrorOverlay();
+          reportPlayer('playing', true);
+          maybeTriggerArmedRecording();
+        } else if (ev.data === S.PAUSED) {
+          reportPlayer('paused', true);
+        }
+      },
+      onError: (ev) => {
+        handlePlayerError(ev && ev.data);
+      }
+    }
+  });
+}
+
+function handlePlayerError(code) {
+  const cur = appState.queue.find(q => q.uid === appState.playback.current_uid);
+  if (!cur) return;
+  const reasonMap = {
+    2: 'Parameter ID video tidak valid.',
+    5: 'Video gagal diputar di pemutar HTML5.',
+    100: 'Video sudah dihapus atau disetel pribadi.',
+    101: 'Pemilik video menonaktifkan pemutaran embed.',
+    150: 'Pemilik video menonaktifkan pemutaran embed.'
+  };
+  const reason = reasonMap[code] || `Video tidak bisa diputar (kode ${code || '?'}).`;
+  const hasNext = hasNextTrackInQueue();
+  let extra = '';
+  clearTimeout(errorSkipTimer);
+
+  if (appState.auto_skip_on_error && hasNext) {
+    extra = ' Otomatis melewati ke lagu berikutnya dalam 4 detik...';
+    errorSkipTimer = setTimeout(() => skipFromError(), 4000);
+  }
+  byId('yt-error-text').textContent = reason + extra;
+  byId('yt-error-overlay').classList.remove('hidden');
+}
+
+function clearErrorOverlay() {
+  clearTimeout(errorSkipTimer);
+  byId('yt-error-overlay').classList.add('hidden');
+}
+
+function hasNextTrackInQueue() {
+  const idx = appState.queue.findIndex(q => q.uid === appState.playback.current_uid);
+  return idx >= 0 && idx + 1 < appState.queue.length;
+}
+
+function skipFromError() {
+  clearErrorOverlay();
+  apiPost('/api/queue/next');
+}
+
+function searchAlternativeForCurrent() {
+  const cur = appState.queue.find(q => q.uid === appState.playback.current_uid);
+  clearErrorOverlay();
+  if (!cur) return;
+  const cleanTitle = cur.song.title.replace(/\s+/g, ' ').trim();
+  byId('header-search-input').value = cleanTitle;
+  byId('search-input').value = cleanTitle;
+  openModal('search-modal');
+  doSearch();
+}
+
+function reportPlayer(status, force) {
+  const now = Date.now();
+  if (!force && now - lastReportAt < 2000) return;
+  lastReportAt = now;
+  const uid = appState.playback.current_uid;
+  if (uid === null || uid === undefined || !ytReady) return;
+  let pos = 0, dur = 0;
+  try { pos = ytPlayer.getCurrentTime() || 0; dur = ytPlayer.getDuration() || 0; } catch (_) {}
+  fetch('/api/player/report', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status, position_sec: pos, duration_sec: dur, current_uid: uid, ended: false })
+  }).catch(() => {});
+}
+
+function updateProgressUI() {
+  if (!ytReady || isSeeking || appState.playback.current_uid === null) return;
+  try {
+    const pos = ytPlayer.getCurrentTime() || 0;
+    const dur = ytPlayer.getDuration() || 0;
+    byId('time-cur').textContent = fmtTime(pos);
+    byId('time-dur').textContent = fmtTime(dur);
+    if (dur > 0) {
+      byId('seek-slider').value = String(Math.min(100, Math.round((pos / dur) * 1000) / 10));
+    }
+  } catch (_) {}
+}
+
+function onSeekInput(pct) {
+  isSeeking = true;
+  if (ytReady) {
+    try {
+      const dur = ytPlayer.getDuration() || 0;
+      if (dur > 0) byId('time-cur').textContent = fmtTime((Number(pct) / 100) * dur);
+    } catch (_) {}
+  }
+}
+
+function onSeekCommit(pct) {
+  isSeeking = false;
+  if (!ytReady) return;
+  try {
+    const dur = ytPlayer.getDuration() || 0;
+    if (dur > 0) {
+      const target = (Number(pct) / 100) * dur;
+      ytPlayer.seekTo(target, true);
+      reportPlayer(appState.playback.status || 'playing', true);
+    }
+  } catch (_) {}
+}
+
+function updateHomeNowBanner() {
+  const cur = appState.queue.find(q => q.uid === appState.playback.current_uid);
+  const banner = byId('home-now-banner');
+  if (cur && viewMode === 'home') {
+    byId('home-now-text').textContent = 'Sedang memutar: ' + cur.song.title;
+    banner.classList.remove('hidden');
+  } else {
+    banner.classList.add('hidden');
+  }
+}
+
+function syncPlayer() {
+  const pb = appState.playback;
+  const cur = appState.queue.find(q => q.uid === pb.current_uid) || null;
+  updateHomeNowBanner();
+
+  if (!cur) {
+    byId('now-status').textContent = 'MENUNGGU LAGU';
+    byId('now-title').textContent = 'Pilih video karaoke di Beranda';
+    byId('now-channel').textContent = 'Atau gunakan kolom Cari / Songbook';
+    byId('btn-toggle').textContent = 'Putar';
+    byId('btn-player').classList.add('hidden');
+    byId('time-cur').textContent = '0:00';
+    byId('time-dur').textContent = '0:00';
+    byId('seek-slider').value = '0';
+    clearErrorOverlay();
+    if (loadedUid !== null && ytReady) {
+      try { ytPlayer.stopVideo(); } catch (_) {}
+      loadedUid = null;
+    }
+    return;
+  }
+
+  byId('btn-player').classList.remove('hidden');
+  byId('now-status').textContent = (pb.status || 'playing').toUpperCase() + (pb.repeat_one ? ' · ULANGI 1' : '');
+  byId('now-title').textContent = cur.song.title;
+  byId('now-channel').textContent = (cur.song.channel || 'YouTube') + ' · dari ' + (cur.added_by || 'Host');
+  byId('btn-toggle').textContent = pb.status === 'paused' ? 'Putar' : 'Jeda';
+  byId('btn-repeat').classList.toggle('btn-active', !!pb.repeat_one);
+
+  if (!ytReady) return;
+
+  if (loadedUid !== cur.uid) {
+    loadedUid = cur.uid;
+    clearErrorOverlay();
+    ignoreEndedUntil = Date.now() + 2500;
+    try { ytPlayer.loadVideoById(cur.song.id); } catch (_) {}
+  }
+
+  if (pb.volume !== lastVol) {
+    lastVol = pb.volume;
+    try { ytPlayer.setVolume(pb.volume); } catch (_) {}
+  }
+  if (pb.muted !== lastMuted) {
+    lastMuted = pb.muted;
+    try { pb.muted ? ytPlayer.mute() : ytPlayer.unMute(); } catch (_) {}
+  }
+  if (Math.abs((pb.speed || 1) - lastSpeed) > 0.01) {
+    lastSpeed = pb.speed || 1;
+    try { ytPlayer.setPlaybackRate(lastSpeed); } catch (_) {}
+  }
+
+  if (pb.pending_cmd_id && pb.pending_cmd_id !== lastCmdId) {
+    lastCmdId = pb.pending_cmd_id;
+    const cmd = pb.pending_cmd || '';
+    try {
+      if (cmd === 'play') ytPlayer.playVideo();
+      else if (cmd === 'pause') ytPlayer.pauseVideo();
+      else if (cmd === 'stop') ytPlayer.stopVideo();
+      else if (cmd === 'replay') { ytPlayer.seekTo(0, true); ytPlayer.playVideo(); }
+      else if (cmd.startsWith('seek:')) ytPlayer.seekTo(parseFloat(cmd.slice(5)) || 0, true);
+    } catch (_) {}
+  }
+}
+
+let lastQueueRenderKey = '';
+
+function renderQueue() {
+  const list = byId('queue-list');
+  const pb = appState.playback;
+  byId('queue-count').textContent = String(appState.queue.length);
+
+  const key = appState.queue.map(q => q.uid + ':' + q.song.id + ':' + (q.added_by || '')).join('|') + '##' + (pb.current_uid ?? '');
+  if (key === lastQueueRenderKey) return;
+  lastQueueRenderKey = key;
+
+  let focusedQueueIdx = -1;
+  if (tvFocusedEl && list.contains(tvFocusedEl)) {
+    const oldBtns = Array.from(list.querySelectorAll('button'));
+    focusedQueueIdx = oldBtns.indexOf(tvFocusedEl);
+  }
+
+  if (!appState.queue.length) {
+    list.innerHTML = '<div class="empty">Antrean masih kosong.<br>Pilih lagu viral di <strong>Beranda</strong> atau klik <strong>+ Antrean</strong>.</div>';
+    if (focusedQueueIdx >= 0 && !getOpenModalEl()) ensureTvFocus();
+    return;
+  }
+
+  list.innerHTML = appState.queue.map((item, i) => {
+    const isAct = item.uid === pb.current_uid;
+    return `<div class="qitem ${isAct ? 'active' : ''}">
+      <span class="qnum">${isAct ? '▶' : (i + 1)}</span>
+      <img class="thumb" src="${esc(item.song.thumbnail)}" alt="" loading="lazy">
+      <div class="qinfo">
+        <div class="t">${esc(item.song.title)}</div>
+        <div class="s">${esc(item.song.channel || 'YouTube')} · ${esc(item.added_by || 'Host')}</div>
+      </div>
+      <div class="qact">
+        ${isAct ? '' :
+          `<button class="btn btn-sm" title="Putar sekarang" onclick="playUid(${item.uid})">▶</button>
+           <button class="btn btn-sm" title="Naikkan prioritas" onclick="apiPost('/api/queue/prioritize',{uid:${item.uid}})">↑</button>`}
+        <button class="btn btn-sm btn-danger" title="Hapus" onclick="apiPost('/api/queue/remove',{uid:${item.uid}})">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  if (focusedQueueIdx >= 0 && !getOpenModalEl()) {
+    const newBtns = Array.from(list.querySelectorAll('button'));
+    if (newBtns.length) {
+      setTvFocus(newBtns[Math.min(focusedQueueIdx, newBtns.length - 1)], false);
+    } else {
+      ensureTvFocus();
+    }
+  }
+}
+
+async function playUid(uid) {
+  const res = await apiPost('/api/queue/play', { uid });
+  if (res) showPlayer();
+}
+
+function syncMetaUI() {
+  if (appState.pin) byId('qr-pin').textContent = appState.pin;
+  if (appState.remote_url) byId('qr-url').textContent = appState.remote_url;
+  if (appState.lan_ip) byId('cfg-lan').textContent = appState.lan_ip;
+
+  const modeLabel = appState.has_api_key
+    ? 'YouTube Data API v3'
+    : (appState.has_builtin_search ? 'NewPipeExtractor (Tanpa API Key)' : 'Tempel URL/ID Saja');
+  byId('cfg-mode-badge').textContent = modeLabel;
+  byId('cfg-status').textContent = appState.has_api_key ? 'API Key tersimpan' : 'Belum diatur';
+  byId('vol-label').textContent = (appState.playback.volume ?? 85) + '%';
+  byId('vol-slider').value = String(appState.playback.volume ?? 85);
+  byId('mute-btn').textContent = appState.playback.muted ? 'ON (MUTE)' : 'OFF';
+  byId('speed-label').textContent = Number(appState.playback.speed || 1).toFixed(2) + 'x';
+}
+
+async function pollState() {
+  try {
+    appState = await apiGet('/api/state');
+    syncMetaUI();
+    renderQueue();
+    syncPlayer();
+  } catch (_) {}
+}
+
+/* ===== Search ===== */
+function submitHeaderSearch(ev) {
+  ev.preventDefault();
+  if (tvTextEditingEl) exitTvTextEdit(true);
+  const q = byId('header-search-input').value.trim();
+  if (!q) return;
+  byId('search-input').value = q;
+  openModal('search-modal');
+  doSearch();
+}
+
+function appendChip(word) {
+  const inp = byId('search-input');
+  const val = inp.value.trim();
+  if (!val.toLowerCase().includes(word.toLowerCase())) {
+    inp.value = (val ? val + ' ' : '') + word;
+  }
+  doSearch();
+}
+
+async function doSearch() {
+  const q = byId('search-input').value.trim();
+  if (!q) { byId('search-input').focus(); return; }
+  byId('header-search-input').value = q;
+  const btn = byId('search-btn');
+  btn.disabled = true;
+  byId('search-notice').innerHTML = '';
+  byId('search-results').innerHTML = '<div class="empty">Mencari di YouTube...</div>';
+  try {
+    const k = byId('chk-karaoke').checked ? '1' : '0';
+    const data = await apiGet('/api/search?q=' + encodeURIComponent(q) + '&karaoke=' + k);
+    searchItems = data.items || [];
+    if (data.notice) {
+      byId('search-notice').innerHTML = `<div class="notice">${esc(data.notice)} ${data.mode === 'no-api-key' ? '<button class="btn btn-sm" style="margin-left:6px" onclick="closeModal(\'search-modal\');openModal(\'settings-modal\')">Buka Pengaturan</button>' : ''}</div>`;
+    }
+    if (!searchItems.length) {
+      byId('search-results').innerHTML = '<div class="empty">Tidak ada hasil ditemukan.</div>';
+      return;
+    }
+    byId('search-results').innerHTML = searchItems.map((it, i) => `
+      <div class="res-item">
+        <img class="thumb" src="${esc(it.thumbnail)}" alt="" loading="lazy">
+        <div class="qinfo">
+          <div class="t">${esc(it.title)}</div>
+          <div class="s">${esc(it.channel)}${it.duration ? ' · ' + esc(it.duration) : ''}</div>
+        </div>
+        <div class="qact">
+          <button class="btn btn-sm" onclick="addFromSearch(${i},false)">+ Antrean</button>
+          <button class="btn btn-sm btn-primary" onclick="addFromSearch(${i},true)">▶ Putar</button>
+        </div>
+      </div>`).join('');
+    if (!tvTextEditingEl && !byId('search-modal').classList.contains('hidden')) {
+      const firstPlay = byId('search-results').querySelector('.btn-primary') || byId('search-results').querySelector('button');
+      if (firstPlay) setTvFocus(firstPlay, true);
+    }
+  } catch (e) {
+    byId('search-notice').innerHTML = `<div class="notice err">${esc(e.message || 'Gagal mencari lagu')}</div>`;
+    byId('search-results').innerHTML = '';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function addFromSearch(index, playNow) {
+  const song = searchItems[index];
+  if (!song) return;
+  const res = await apiPost('/api/queue/add', { song, added_by: 'Host', play_now: playNow });
+  if (res) {
+    toast(playNow ? 'Memutar sekarang' : 'Ditambahkan ke antrean');
+    if (playNow) {
+      closeModal('search-modal');
+      showPlayer();
+    }
+  }
+}
+
+/* ===== Songbook ===== */
+async function openSongbook() {
+  openModal('songbook-modal');
+  try {
+    songbookItems = await apiGet('/api/songbook');
+    renderSongbook();
+  } catch (e) {
+    byId('sb-list').innerHTML = `<div class="notice err">${esc(e.message)}</div>`;
+  }
+}
+
+function toggleAddSongForm() {
+  byId('sb-add-form').classList.toggle('hidden');
+}
+
+async function saveSongbookEntry() {
+  const artist = byId('sb-artist').value.trim();
+  const title = byId('sb-title').value.trim();
+  if (!artist || !title) { toast('Artis dan judul wajib diisi'); return; }
+  const res = await apiPost('/api/songbook', {
+    artist,
+    title,
+    category: byId('sb-cat').value.trim() || 'Kustom',
+    key_hint: byId('sb-hint').value.trim() || null,
+    id: byId('sb-url').value.trim() || null
+  });
+  if (res) {
+    songbookItems = res.data || [];
+    byId('sb-artist').value = '';
+    byId('sb-title').value = '';
+    byId('sb-hint').value = '';
+    byId('sb-url').value = '';
+    byId('sb-add-form').classList.add('hidden');
+    renderSongbook();
+    toast('Lagu ditambahkan ke Songbook');
+  }
+}
+
+async function removeSongbookEntry(idx) {
+  const res = await apiPost('/api/songbook/remove', { index: idx });
+  if (res) {
+    songbookItems = res.data || [];
+    renderSongbook();
+    toast('Lagu dihapus dari Songbook');
+  }
+}
+
+function setSbCategory(idx) {
+  const cats = ['Semua', ...new Set(songbookItems.map(x => x.category || 'Lainnya'))];
+  activeSbCategory = cats[idx] || 'Semua';
+  renderSongbook();
+}
+
+function renderSongbook() {
+  const cats = ['Semua', ...new Set(songbookItems.map(x => x.category || 'Lainnya'))];
+  if (!cats.includes(activeSbCategory)) activeSbCategory = 'Semua';
+  byId('sb-tabs').innerHTML = cats.map((c, i) => `<button class="tab ${c === activeSbCategory ? 'active' : ''}" onclick="setSbCategory(${i})">${esc(c)}</button>`).join('');
+  const filter = byId('sb-filter').value.trim().toLowerCase();
+  const filtered = songbookItems.map((item, idx) => ({ item, idx })).filter(({ item }) => {
+    if (activeSbCategory !== 'Semua' && item.category !== activeSbCategory) return false;
+    if (!filter) return true;
+    return (item.artist + ' ' + item.title + ' ' + (item.key_hint || '')).toLowerCase().includes(filter);
+  });
+  if (!filtered.length) {
+    byId('sb-list').innerHTML = '<div class="empty">Tidak ada lagu yang cocok.</div>';
+    return;
+  }
+  byId('sb-list').innerHTML = filtered.map(({ item, idx }) => `
+    <div class="res-item">
+      <div class="qinfo">
+        <div class="t">${esc(item.title)}</div>
+        <div class="s">${esc(item.artist)} · ${esc(item.category)}${item.key_hint ? ' · ' + esc(item.key_hint) : ''}</div>
+      </div>
+      <div class="qact">
+        ${item.id ? `<button class="btn btn-sm btn-primary" onclick="queueSongbookDirect(${idx})">▶ Putar</button>` : ''}
+        <button class="btn btn-sm" onclick="searchFromSongbook(${idx})">Cari</button>
+        <button class="btn btn-sm btn-danger" title="Hapus" onclick="removeSongbookEntry(${idx})">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function searchFromSongbook(idx) {
+  const item = songbookItems[idx];
+  if (!item) return;
+  closeModal('songbook-modal');
+  openModal('search-modal');
+  byId('search-input').value = item.artist + ' ' + item.title;
+  doSearch();
+}
+
+async function queueSongbookDirect(idx) {
+  const item = songbookItems[idx];
+  if (!item || !item.id) return;
+  const res = await apiPost('/api/queue/add', {
+    song: {
+      id: item.id,
+      title: item.artist + ' - ' + item.title,
+      channel: 'Songbook',
+      thumbnail: 'https://i.ytimg.com/vi/' + item.id + '/hqdefault.jpg',
+      duration: null,
+      source: 'songbook'
+    },
+    added_by: 'Host',
+    play_now: true
+  });
+  if (res) {
+    closeModal('songbook-modal');
+    showPlayer();
+    toast('Memutar dari Songbook');
+  }
+}
+
+/* ===== Stats ===== */
+async function openStats() {
+  openModal('stats-modal');
+  try {
+    statItems = await apiGet('/api/stats');
+    if (!statItems.length) {
+      byId('stats-list').innerHTML = '<div class="empty">Belum ada riwayat pemutaran.</div>';
+      return;
+    }
+    byId('stats-list').innerHTML = statItems.map((s, i) => `
+      <div class="res-item">
+        <span class="badge">${i + 1}</span>
+        <div class="qinfo">
+          <div class="t">${esc(s.title)}</div>
+          <div class="s">${esc(s.channel)} · ${s.play_count}x diputar</div>
+        </div>
+        <button class="btn btn-sm btn-primary" onclick="addStatSong(${i})">+ Antrean</button>
+      </div>`).join('');
+  } catch (e) {
+    byId('stats-list').innerHTML = `<div class="notice err">${esc(e.message)}</div>`;
+  }
+}
+
+async function addStatSong(index) {
+  const s = statItems[index];
+  if (!s) return;
+  const res = await apiPost('/api/queue/add', {
+    song: { id: s.id, title: s.title, channel: s.channel, thumbnail: 'https://i.ytimg.com/vi/' + s.id + '/hqdefault.jpg', duration: null, source: 'stats' },
+    added_by: 'Host',
+    play_now: false
+  });
+  if (res) toast('Ditambahkan ke antrean');
+}
+
+/* ===== Config ===== */
+async function saveConfig() {
+  const key = byId('cfg-apikey').value.trim();
+  const append = byId('cfg-karaoke').checked;
+  const autoSkip = byId('cfg-autoskip').checked;
+  const payload = { default_append_karaoke: append, auto_skip_on_error: autoSkip };
+  if (key) payload.youtube_api_key = key;
+  const res = await apiPost('/api/config', payload);
+  if (res) {
+    byId('cfg-apikey').value = '';
+    byId('chk-karaoke').checked = append;
+    toast('Pengaturan disimpan');
+    closeModal('settings-modal');
+  }
+}
+
+async function clearApiKey() {
+  const res = await apiPost('/api/config', { youtube_api_key: '' });
+  if (res) toast('API Key dihapus');
+}
+
+/* ===== Voice Recorder ===== */
+let recMode = 'mic';
+let recPreset = 'karaoke';
+let recActive = false;
+let recProcessing = false;
+let recItems = [];
+let recPollTimer = null;
+let selectedRecSong = null;
+let recPickerTab = 'viral';
+let recSearchItems = [];
+let armedRec = null; // { song, uid, title, mode, preset, autoStop, waitingForStart, waitingForMixConsent }
+
+const fmtBytes = b => {
+  const n = Number(b) || 0;
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+  return Math.max(1, Math.round(n / 1024)) + ' KB';
+};
+
+function hasNativeRecorder() {
+  return window.AndroidHost && typeof window.AndroidHost.startRecording === 'function';
+}
+
+function selectRecMode(m) {
+  recMode = m === 'mix' ? 'mix' : 'mic';
+  byId('mode-mic').classList.toggle('active', recMode === 'mic');
+  byId('mode-mix').classList.toggle('active', recMode === 'mix');
+}
+
+function selectRecPreset(p) {
+  recPreset = ['karaoke','studio','natural'].includes(p) ? p : 'karaoke';
+  ['karaoke','studio','natural'].forEach(k => byId('preset-' + k).classList.toggle('active', recPreset === k));
+}
+
+function setRecStripMode(state, labelText) {
+  const strip = byId('rec-strip');
+  const label = byId('rec-strip-label');
+  const action = byId('rec-strip-action');
+  const meter = byId('rec-meter-wrap');
+  if (state === 'armed') {
+    strip.classList.remove('hidden');
+    strip.classList.add('armed');
+    label.textContent = labelText || '⏳ Menunggu lagu mulai diputar...';
+    meter.classList.add('hidden');
+    action.textContent = 'Batal';
+    action.classList.remove('btn-rec-live');
+  } else if (state === 'live') {
+    strip.classList.remove('hidden', 'armed');
+    label.textContent = labelText || 'Merekam 0:00';
+    meter.classList.remove('hidden');
+    action.textContent = '⏹ Stop & Simpan';
+    action.classList.add('btn-rec-live');
+  } else {
+    strip.classList.add('hidden');
+    strip.classList.remove('armed');
+    meter.classList.remove('hidden');
+    byId('rec-meter-fill').style.width = '0%';
+    action.textContent = '⏹ Stop & Simpan';
+    action.classList.add('btn-rec-live');
+  }
+}
+
+function onRecStripAction() {
+  if (recActive) {
+    stopRecordingNow();
+  } else if (armedRec) {
+    cancelArmedRecording();
+  }
+}
+
+function cancelArmedRecording(silent) {
+  if (recActive) {
+    stopRecordingNow();
+    return;
+  }
+  armedRec = null;
+  recProcessing = false;
+  setRecStripMode('hidden');
+  byId('btn-record').classList.remove('btn-rec-live');
+  byId('btn-record').textContent = '🎙 Rekam';
+  if (!silent) toast('Rekaman otomatis dibatalkan');
+}
+
+function renderRecSelectedCard() {
+  const card = byId('rec-selected-card');
+  const startBtn = byId('rec-start-btn');
+  if (!selectedRecSong) {
+    card.className = 'rec-selected-card empty-sel';
+    card.innerHTML = 'Pilih lagu karaoke di bawah terlebih dahulu';
+    startBtn.disabled = true;
+    return;
+  }
+  startBtn.disabled = false;
+  card.className = 'rec-selected-card';
+  const cur = appState.queue.find(q => q.uid === appState.playback.current_uid);
+  const replayHint = cur && cur.song.id === selectedRecSong.id ? ' · akan diputar ulang dari 0:00' : '';
+  card.innerHTML = `
+    <img class="thumb" src="${esc(selectedRecSong.thumbnail || ('https://i.ytimg.com/vi/' + selectedRecSong.id + '/hqdefault.jpg'))}" alt="" loading="lazy">
+    <div class="qinfo">
+      <div class="t">${esc(selectedRecSong.title)}</div>
+      <div class="s">${esc(selectedRecSong.channel || 'YouTube')}${replayHint}</div>
+    </div>
+    <button type="button" class="btn btn-sm" onclick="toggleRecPickerPanel(true)">Ganti Lagu</button>`;
+}
+
+function toggleRecPickerPanel(show) {
+  const panel = byId('rec-picker-panel');
+  const shouldShow = show === undefined ? panel.classList.contains('hidden') : !!show;
+  panel.classList.toggle('hidden', !shouldShow);
+  if (shouldShow) renderRecPickerTab();
+}
+
+async function switchRecPickerTab(tab) {
+  recPickerTab = tab;
+  ['viral','search','queue','songbook'].forEach(t => byId('rec-tab-' + t).classList.toggle('active', t === tab));
+  byId('rec-search-row').classList.toggle('hidden', tab !== 'search');
+  byId('rec-picker-notice').innerHTML = '';
+  await renderRecPickerTab();
+}
+
+function renderRecPickerRows(items, sourceKey) {
+  const list = byId('rec-picker-list');
+  if (!items.length) {
+    if (sourceKey === 'viral') list.innerHTML = '<div class="empty">Belum ada lagu viral. Coba tab <strong>Cari YouTube</strong>.</div>';
+    else if (sourceKey === 'search') list.innerHTML = '<div class="empty">Ketik judul lagu lalu tekan <strong>Cari</strong>.</div>';
+    else if (sourceKey === 'queue') list.innerHTML = '<div class="empty">Antrean masih kosong.</div>';
+    else list.innerHTML = '<div class="empty">Songbook masih kosong.</div>';
+    return;
+  }
+  list.innerHTML = items.map((it, i) => {
+    const isSel = selectedRecSong && it.id && selectedRecSong.id === it.id;
+    const title = sourceKey === 'queue' ? it.song.title : (sourceKey === 'songbook' ? it.title : it.title);
+    const sub = sourceKey === 'queue'
+      ? (it.song.channel || 'YouTube')
+      : (sourceKey === 'songbook'
+        ? (it.artist + ' · ' + (it.category || 'Songbook') + (it.id ? '' : ' (cari otomatis)'))
+        : ((it.channel || 'YouTube') + (it.duration ? ' · ' + it.duration : '')));
+    const thumb = sourceKey === 'queue'
+      ? it.song.thumbnail
+      : (sourceKey === 'songbook'
+        ? (it.id ? 'https://i.ytimg.com/vi/' + it.id + '/hqdefault.jpg' : '')
+        : it.thumbnail);
+    const btnText = (sourceKey === 'songbook' && !it.id) ? 'Cari' : (isSel ? '✓ Dipilih' : 'Pilih');
+    return `<div class="rec-picker-item ${isSel ? 'selected' : ''}" data-tv-focusable="1" onclick="selectRecSongFromList('${sourceKey}',${i})">
+      ${thumb ? `<img class="thumb" src="${esc(thumb)}" alt="" loading="lazy">` : ''}
+      <div class="qinfo">
+        <div class="t">${esc(title)}</div>
+        <div class="s">${esc(sub)}</div>
+      </div>
+      <button type="button" tabindex="-1" data-tv-skip="1" class="btn btn-sm ${isSel ? 'btn-active' : 'btn-primary'}">${btnText}</button>
+    </div>`;
+  }).join('');
+}
+
+async function renderRecPickerTab() {
+  const list = byId('rec-picker-list');
+  byId('rec-picker-notice').innerHTML = '';
+  if (recPickerTab === 'viral') {
+    if (!trendingItems.length) {
+      list.innerHTML = '<div class="empty">Memuat lagu viral...</div>';
+      try {
+        const data = await apiGet('/api/trending?cat=viral');
+        trendingItems = data.items || [];
+        if (data.notice) byId('rec-picker-notice').innerHTML = `<div class="notice">${esc(data.notice)}</div>`;
+      } catch (e) {
+        byId('rec-picker-notice').innerHTML = `<div class="notice err">${esc(e.message || 'Gagal memuat lagu viral')}</div>`;
+      }
+    }
+    renderRecPickerRows(trendingItems, 'viral');
+  } else if (recPickerTab === 'search') {
+    renderRecPickerRows(recSearchItems, 'search');
+  } else if (recPickerTab === 'queue') {
+    renderRecPickerRows(appState.queue || [], 'queue');
+  } else if (recPickerTab === 'songbook') {
+    if (!songbookItems.length) {
+      list.innerHTML = '<div class="empty">Memuat Songbook...</div>';
+      try {
+        songbookItems = await apiGet('/api/songbook');
+      } catch (e) {
+        byId('rec-picker-notice').innerHTML = `<div class="notice err">${esc(e.message || 'Gagal memuat Songbook')}</div>`;
+      }
+    }
+    renderRecPickerRows(songbookItems, 'songbook');
+  }
+}
+
+async function searchForRecord() {
+  const q = byId('rec-search-input').value.trim();
+  if (!q) { byId('rec-search-input').focus(); return; }
+  const btn = byId('rec-search-btn');
+  btn.disabled = true;
+  byId('rec-picker-notice').innerHTML = '';
+  byId('rec-picker-list').innerHTML = '<div class="empty">Mencari di YouTube...</div>';
+  try {
+    const k = byId('chk-karaoke').checked ? '1' : '0';
+    const data = await apiGet('/api/search?q=' + encodeURIComponent(q) + '&karaoke=' + k);
+    recSearchItems = data.items || [];
+    if (data.notice) byId('rec-picker-notice').innerHTML = `<div class="notice">${esc(data.notice)}</div>`;
+    renderRecPickerRows(recSearchItems, 'search');
+    if (!tvTextEditingEl && !byId('record-setup-modal').classList.contains('hidden')) {
+      const firstPick = byId('rec-picker-list').querySelector('.rec-picker-item');
+      if (firstPick) setTvFocus(firstPick, true);
+    }
+  } catch (e) {
+    byId('rec-picker-notice').innerHTML = `<div class="notice err">${esc(e.message || 'Gagal mencari lagu')}</div>`;
+    byId('rec-picker-list').innerHTML = '';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function selectRecSongFromList(sourceKey, index) {
+  let song = null;
+  if (sourceKey === 'viral') {
+    song = trendingItems[index];
+  } else if (sourceKey === 'search') {
+    song = recSearchItems[index];
+  } else if (sourceKey === 'queue') {
+    const entry = appState.queue[index];
+    if (entry) song = entry.song;
+  } else if (sourceKey === 'songbook') {
+    const item = songbookItems[index];
+    if (!item) return;
+    if (item.id) {
+      song = {
+        id: item.id,
+        title: item.artist + ' - ' + item.title,
+        channel: 'Songbook',
+        thumbnail: 'https://i.ytimg.com/vi/' + item.id + '/hqdefault.jpg',
+        duration: null,
+        source: 'songbook'
+      };
+    } else {
+      byId('rec-search-input').value = item.artist + ' ' + item.title;
+      switchRecPickerTab('search').then(() => searchForRecord());
+      return;
+    }
+  }
+  if (!song) return;
+  selectedRecSong = song;
+  byId('rec-title-input').value = song.title || '';
+  renderRecSelectedCard();
+  toggleRecPickerPanel(false);
+}
+
+function onRecordBtnClick() {
+  if (recProcessing) {
+    toast('Sedang memproses hasil rekaman...');
+    return;
+  }
+  if (recActive) {
+    stopRecordingNow();
+    return;
+  }
+  if (armedRec) {
+    cancelArmedRecording();
+    return;
+  }
+  const cur = appState.queue.find(q => q.uid === appState.playback.current_uid);
+  if (cur && cur.song) {
+    selectedRecSong = cur.song;
+    byId('rec-title-input').value = cur.song.title || '';
+    toggleRecPickerPanel(false);
+  } else {
+    selectedRecSong = null;
+    byId('rec-title-input').value = '';
+    toggleRecPickerPanel(true);
+  }
+  renderRecSelectedCard();
+  if (!hasNativeRecorder()) {
+    byId('rec-platform-note').textContent = 'Perekaman mikrofon native tersedia di aplikasi Android APK NadiVox.';
+  } else {
+    byId('rec-platform-note').textContent = 'Setelah menekan tombol di bawah, lagu terpilih akan diputar dan rekaman otomatis dimulai begitu lagu mulai berjalan.';
+  }
+  openModal('record-setup-modal');
+}
+
+async function confirmStartRecording() {
+  if (!selectedRecSong) {
+    toast('Pilih lagu karaoke terlebih dahulu');
+    toggleRecPickerPanel(true);
+    return;
+  }
+  if (!hasNativeRecorder()) {
+    toast('Fitur rekam tersedia di APK Android NadiVox');
+    closeModal('record-setup-modal');
+    return;
+  }
+  const title = byId('rec-title-input').value.trim() || selectedRecSong.title || '';
+  const autoStop = !!byId('rec-autostop').checked;
+  const cur = appState.queue.find(q => q.uid === appState.playback.current_uid);
+  const isSameSong = !!(cur && cur.song.id === selectedRecSong.id);
+
+  armedRec = {
+    song: selectedRecSong,
+    uid: isSameSong ? cur.uid : null,
+    title,
+    mode: recMode,
+    preset: recPreset,
+    autoStop,
+    waitingForStart: true,
+    waitingForMixConsent: false
+  };
+
+  closeModal('record-setup-modal');
+  showPlayer();
+  setRecStripMode('armed', '⏳ Menunggu "' + (selectedRecSong.title || 'lagu') + '" mulai diputar...');
+  byId('btn-record').classList.remove('btn-rec-live');
+  byId('btn-record').textContent = '✕ Batal Rekam';
+
+  let res = null;
+  if (isSameSong) {
+    res = await apiPost('/api/control', { action: 'replay' });
+  } else {
+    res = await apiPost('/api/queue/add', { song: selectedRecSong, added_by: 'Host', play_now: true });
+    if (res && res.data && res.data.uid !== undefined && armedRec) {
+      armedRec.uid = res.data.uid;
+    }
+  }
+  if (!res) {
+    cancelArmedRecording(true);
+    return;
+  }
+  toast('Memutar lagu, rekaman akan mulai otomatis...');
+}
+
+function maybeTriggerArmedRecording() {
+  if (!armedRec || !armedRec.waitingForStart || recActive || recProcessing) return;
+  let playingVidId = '';
+  try {
+    const vd = ytPlayer && ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
+    playingVidId = (vd && vd.video_id) || '';
+  } catch (_) {}
+  if (armedRec.song && armedRec.song.id && playingVidId && playingVidId !== armedRec.song.id) {
+    return;
+  }
+  armedRec.waitingForStart = false;
+  if (armedRec.mode === 'mix') {
+    armedRec.waitingForMixConsent = true;
+    setRecStripMode('armed', '⏳ Izinkan rekam audio layar di popup Android...');
+    try { ytPlayer.pauseVideo(); } catch (_) {}
+  } else {
+    try {
+      if ((ytPlayer.getCurrentTime() || 0) > 1.5) {
+        ignoreEndedUntil = Date.now() + 2000;
+        ytPlayer.seekTo(0, true);
+      }
+    } catch (_) {}
+    setRecStripMode('armed', '⏳ Memulai perekam mikrofon...');
+  }
+  try {
+    window.AndroidHost.startRecording(armedRec.mode, armedRec.preset, armedRec.title);
+  } catch (e) {
+    cancelArmedRecording(true);
+    toast('Gagal memulai rekaman');
+  }
+}
+
+function stopRecordingNow() {
+  if (!hasNativeRecorder()) return;
+  armedRec = null;
+  recProcessing = true;
+  byId('rec-strip-label').textContent = 'Memproses audio Rust...';
+  byId('btn-record').textContent = '⏳ Proses...';
+  try {
+    window.AndroidHost.stopRecording();
+  } catch (_) {}
+}
+
+window.onRecordingEvent = (type, payload) => {
+  if (type === 'started') {
+    recActive = true;
+    recProcessing = false;
+    setRecStripMode('live', 'Merekam 0:00');
+    byId('btn-record').classList.add('btn-rec-live');
+    byId('btn-record').textContent = '⏹ Stop 0:00';
+    startRecStatusPolling();
+    if (armedRec && armedRec.waitingForMixConsent && ytReady) {
+      armedRec.waitingForMixConsent = false;
+      ignoreEndedUntil = Date.now() + 2500;
+      try {
+        ytPlayer.seekTo(0, true);
+        ytPlayer.playVideo();
+      } catch (_) {}
+    }
+    const labelMode = (payload && payload.mode === 'mix') ? 'Headset + Musik' : 'Mic / Speaker';
+    toast('Otomatis merekam (' + labelMode + ')');
+  } else if (type === 'finished') {
+    recActive = false;
+    recProcessing = false;
+    armedRec = null;
+    stopRecStatusPolling();
+    setRecStripMode('hidden');
+    byId('btn-record').classList.remove('btn-rec-live');
+    byId('btn-record').textContent = '🎙 Rekam';
+    if (payload && payload.ok) {
+      toast('Rekaman tersimpan!');
+      openRecordingsModal();
+    } else {
+      toast((payload && payload.error) || 'Gagal memproses rekaman');
+    }
+  } else if (type === 'cancelled' || type === 'error') {
+    recActive = false;
+    recProcessing = false;
+    armedRec = null;
+    stopRecStatusPolling();
+    setRecStripMode('hidden');
+    byId('btn-record').classList.remove('btn-rec-live');
+    byId('btn-record').textContent = '🎙 Rekam';
+    toast((payload && payload.error) || 'Rekaman dibatalkan');
+  }
+};
+
+function startRecStatusPolling() {
+  stopRecStatusPolling();
+  recPollTimer = setInterval(() => {
+    if (!hasNativeRecorder() || !window.AndroidHost.getRecordingStatusJson) return;
+    try {
+      const st = JSON.parse(window.AndroidHost.getRecordingStatusJson() || '{}');
+      if (st.recording) {
+        const t = fmtTime(st.elapsed_sec || 0);
+        const mLabel = st.mode === 'mix' ? 'Mix' : 'Mic';
+        byId('rec-strip-label').textContent = `Merekam (${mLabel}) ${t}`;
+        byId('btn-record').textContent = `⏹ Stop ${t}`;
+        const pct = Math.min(100, Math.round((Number(st.level) || 0) * 100));
+        byId('rec-meter-fill').style.width = pct + '%';
+      } else if (st.processing) {
+        byId('rec-strip-label').textContent = 'Memproses efek audio Rust...';
+      }
+    } catch (_) {}
+  }, 180);
+}
+
+function stopRecStatusPolling() {
+  if (recPollTimer) { clearInterval(recPollTimer); recPollTimer = null; }
+}
+
+async function openRecordingsModal() {
+  openModal('recordings-modal');
+  byId('recordings-list').innerHTML = '<div class="empty">Memuat rekaman...</div>';
+  try {
+    recItems = await apiGet('/api/recordings');
+    renderRecordings();
+  } catch (e) {
+    byId('recordings-list').innerHTML = `<div class="notice err">${esc(e.message)}</div>`;
+  }
+}
+
+function renderRecordings() {
+  if (!recItems.length) {
+    byId('recordings-list').innerHTML = '<div class="empty">Belum ada rekaman tersimpan.<br>Klik tombol <strong>🎙 Rekam</strong> di menu atas untuk mulai bernyanyi!</div>';
+    return;
+  }
+  byId('recordings-list').innerHTML = recItems.map((r, i) => `
+    <div class="rec-card">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <div class="qinfo">
+          <div class="t">${esc(r.title)}</div>
+          <div class="s">${r.mode === 'mix' ? 'Headset + Musik' : 'Mic / Speaker'} · ${esc(r.preset)} · ${fmtTime(r.duration_sec)} · ${fmtBytes(r.size_bytes)}</div>
+        </div>
+        <div class="qact">
+          <button class="btn btn-sm" id="rec-prev-btn-${i}" onclick="togglePreviewAudio(${i})">▶ Putar</button>
+          <button class="btn btn-sm btn-primary" onclick="downloadRecording(${i})">⬇ Simpan</button>
+          <button class="btn btn-sm" title="Ganti nama" onclick="renameRecording(${i})">✎</button>
+          <button class="btn btn-sm btn-danger" title="Hapus" onclick="deleteRecording(${i})">✕</button>
+        </div>
+      </div>
+      <audio id="rec-audio-${i}" controls preload="none" tabindex="-1" data-tv-skip="1" src="/api/recordings/stream?id=${encodeURIComponent(r.id)}" onended="onPreviewAudioEnded(${i})"></audio>
+    </div>`).join('');
+}
+
+function togglePreviewAudio(index) {
+  const audio = byId('rec-audio-' + index);
+  const btn = byId('rec-prev-btn-' + index);
+  if (!audio || !btn) return;
+  if (audio.paused) {
+    recItems.forEach((_, idx) => {
+      if (idx !== index) {
+        const other = byId('rec-audio-' + idx);
+        const ob = byId('rec-prev-btn-' + idx);
+        if (other && !other.paused) other.pause();
+        if (ob) ob.textContent = '▶ Putar';
+      }
+    });
+    audio.play().then(() => { btn.textContent = '⏸ Jeda'; }).catch(() => toast('Gagal memutar rekaman'));
+  } else {
+    audio.pause();
+    btn.textContent = '▶ Putar';
+  }
+}
+
+function onPreviewAudioEnded(index) {
+  const btn = byId('rec-prev-btn-' + index);
+  if (btn) btn.textContent = '▶ Putar';
+}
+
+function downloadRecording(index) {
+  const r = recItems[index];
+  if (!r) return;
+  if (window.AndroidHost && typeof window.AndroidHost.saveRecordingToDownloads === 'function') {
+    try {
+      const res = JSON.parse(window.AndroidHost.saveRecordingToDownloads(r.id) || '{}');
+      if (res.ok) toast('Tersimpan di ' + (res.location || 'Downloads/NadiVox'));
+      else toast(res.error || 'Gagal menyimpan');
+      return;
+    } catch (_) {}
+  }
+  const a = document.createElement('a');
+  a.href = '/api/recordings/download?id=' + encodeURIComponent(r.id);
+  a.download = (r.title || 'rekaman') + '.wav';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function renameRecording(index) {
+  const r = recItems[index];
+  if (!r) return;
+  const next = window.prompt('Ganti nama rekaman:', r.title);
+  if (!next || !next.trim()) return;
+  const res = await apiPost('/api/recordings/rename', { id: r.id, title: next.trim() });
+  if (res) {
+    recItems = await apiGet('/api/recordings');
+    renderRecordings();
+    toast('Nama rekaman diperbarui');
+  }
+}
+
+async function deleteRecording(index) {
+  const r = recItems[index];
+  if (!r) return;
+  const res = await apiPost('/api/recordings/delete', { id: r.id });
+  if (res) {
+    recItems = await apiGet('/api/recordings');
+    renderRecordings();
+    toast('Rekaman dihapus');
+  }
+}
+
+/* ===== Android TV / D-Pad Spatial Navigation ===== */
+let tvFocusedEl = null;
+let tvModalFocusStack = [];
+let tvTextEditingEl = null;
+let tvLastBackAt = 0;
+
+function getOpenModalEl() {
+  const open = Array.from(document.querySelectorAll('.modal:not(.hidden)'));
+  return open.length ? open[open.length - 1] : null;
+}
+
+function getTvScope() {
+  if (document.body.classList.contains('cinema')) return document.body;
+  const modal = getOpenModalEl();
+  if (modal) return modal.querySelector('.dialog') || modal;
+  const errOv = byId('yt-error-overlay');
+  if (viewMode === 'player' && errOv && !errOv.classList.contains('hidden')) return errOv;
+  return document.body;
+}
+
+function isTvElVisible(el) {
+  if (!el || !el.isConnected) return false;
+  if (el.disabled) return false;
+  if (el.getAttribute('data-tv-skip') === '1') return false;
+  if (el.closest('.hidden')) return false;
+  const style = window.getComputedStyle(el);
+  if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
+  if (!getOpenModalEl()) {
+    if (viewMode === 'home' && el.closest('#yt-wrap')) return false;
+    if (viewMode === 'player' && el.closest('#home-feed')) return false;
+  }
+  const r = el.getBoundingClientRect();
+  return r.width > 4 && r.height > 4;
+}
+
+function getTvCandidates(scope) {
+  if (document.body.classList.contains('cinema')) {
+    const exitBtn = document.querySelector('.exit-cinema');
+    return exitBtn ? [exitBtn] : [];
+  }
+  const root = scope || getTvScope();
+  return Array.from(root.querySelectorAll('button, a[href], input, [data-tv-focusable="1"]')).filter(isTvElVisible);
+}
+
+function getTvZone(el) {
+  if (!el) return '';
+  if (el.closest('.topbar')) return 'topbar';
+  if (el.closest('#rec-strip')) return 'recstrip';
+  if (el.closest('.feed-bar')) return 'feedbar';
+  if (el.closest('#home-now-banner')) return 'nowbanner';
+  if (el.closest('#video-grid')) return 'grid';
+  if (el.closest('.nowbar')) return 'nowbar';
+  if (el.closest('.side')) return 'side';
+  if (el.closest('.dialog')) return 'dialog';
+  return 'other';
+}
+
+function nudgeIntoScrollContainer(el) {
+  const scrollables = ['.feed-body', '.qlist', '.dbody', '.rec-picker-list', '.cat-scroll'];
+  for (const sel of scrollables) {
+    const box = el.closest(sel);
+    if (!box) continue;
+    const er = el.getBoundingClientRect();
+    const br = box.getBoundingClientRect();
+    const pad = 34;
+    if (sel === '.cat-scroll') {
+      if (er.left < br.left + pad) box.scrollLeft -= (br.left + pad - er.left);
+      else if (er.right > br.right - pad) box.scrollLeft += (er.right - (br.right - pad));
+    } else {
+      if (er.top < br.top + pad) box.scrollTop -= (br.top + pad - er.top);
+      else if (er.bottom > br.bottom - pad) box.scrollTop += (er.bottom - (br.bottom - pad));
+    }
+  }
+}
+
+function setTvFocus(el, shouldScroll = true) {
+  if (!el || !el.isConnected) return;
+  if (tvFocusedEl && tvFocusedEl !== el) {
+    tvFocusedEl.classList.remove('tv-focus');
+    const oldCard = tvFocusedEl.closest('.vcard, .qitem, .res-item, .rec-card');
+    if (oldCard) oldCard.classList.remove('tv-card-active');
+  }
+  tvFocusedEl = el;
+  el.classList.add('tv-focus');
+  const card = el.closest('.vcard, .qitem, .res-item, .rec-card');
+  if (card) card.classList.add('tv-card-active');
+  if (shouldScroll) {
+    try { el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); } catch (_) {}
+    nudgeIntoScrollContainer(el);
+  }
+}
+
+function ensureTvFocus(preferred) {
+  const scope = getTvScope();
+  if (preferred && isTvElVisible(preferred) && scope.contains(preferred)) {
+    setTvFocus(preferred, false);
+    return;
+  }
+  if (tvFocusedEl && isTvElVisible(tvFocusedEl) && scope.contains(tvFocusedEl)) {
+    setTvFocus(tvFocusedEl, false);
+    return;
+  }
+  const cands = getTvCandidates(scope);
+  if (cands.length) setTvFocus(cands[0], false);
+}
+
+function enterTvTextEdit(inputEl) {
+  tvTextEditingEl = inputEl;
+  inputEl.classList.add('tv-editing');
+  inputEl.focus();
+  if (window.AndroidHost && typeof window.AndroidHost.setTextInputActive === 'function') {
+    try { window.AndroidHost.setTextInputActive(true); } catch (_) {}
+  }
+  toast('Mode ketik aktif — tekan Enter untuk cari atau Back untuk selesai');
+}
+
+function exitTvTextEdit(hideIme) {
+  if (tvTextEditingEl) {
+    tvTextEditingEl.classList.remove('tv-editing');
+    const prev = tvTextEditingEl;
+    tvTextEditingEl = null;
+    try { prev.blur(); } catch (_) {}
+    setTvFocus(prev, false);
+  }
+  if (window.AndroidHost) {
+    try {
+      if (hideIme && typeof window.AndroidHost.hideKeyboard === 'function') {
+        window.AndroidHost.hideKeyboard();
+      } else if (typeof window.AndroidHost.setTextInputActive === 'function') {
+        window.AndroidHost.setTextInputActive(false);
+      }
+    } catch (_) {}
+  }
+}
+
+function adjustPlayerSeek(deltaSec) {
+  if (!ytReady) return;
+  try {
+    const dur = ytPlayer.getDuration() || 0;
+    const cur = ytPlayer.getCurrentTime() || 0;
+    const next = Math.max(0, dur > 0 ? Math.min(dur, cur + deltaSec) : cur + deltaSec);
+    ytPlayer.seekTo(next, true);
+    byId('time-cur').textContent = fmtTime(next);
+    if (dur > 0) byId('seek-slider').value = String(Math.min(100, Math.round((next / dur) * 1000) / 10));
+    reportPlayer(appState.playback.status || 'playing', true);
+    toast((deltaSec >= 0 ? '⏩ +' : '⏪ ') + deltaSec + ' dtk (' + fmtTime(next) + ')');
+  } catch (_) {}
+}
+
+function adjustPlayerVolume(delta) {
+  const cur = Number(appState.playback.volume ?? 85);
+  const next = Math.max(0, Math.min(100, cur + delta));
+  appState.playback.volume = next;
+  byId('vol-slider').value = String(next);
+  byId('vol-label').textContent = next + '%';
+  sendControl('volume', next);
+  toast('🔊 Volume ' + next + '%');
+}
+
+function tvMove(dir) {
+  if (document.body.classList.contains('cinema')) {
+    if (dir === 'left') adjustPlayerSeek(-10);
+    else if (dir === 'right') adjustPlayerSeek(10);
+    else if (dir === 'up') adjustPlayerVolume(5);
+    else if (dir === 'down') adjustPlayerVolume(-5);
+    return;
+  }
+
+  const scope = getTvScope();
+  if (!tvFocusedEl || !isTvElVisible(tvFocusedEl) || !scope.contains(tvFocusedEl)) {
+    ensureTvFocus();
+    return;
+  }
+
+  // Inline range sliders adjust directly on left/right
+  if (tvFocusedEl.tagName === 'INPUT' && tvFocusedEl.type === 'range' && (dir === 'left' || dir === 'right')) {
+    if (tvFocusedEl.id === 'seek-slider') {
+      adjustPlayerSeek(dir === 'right' ? 10 : -10);
+      return;
+    }
+    if (tvFocusedEl.id === 'vol-slider') {
+      adjustPlayerVolume(dir === 'right' ? 5 : -5);
+      return;
+    }
+  }
+
+  const cands = getTvCandidates(scope);
+  if (!cands.length) return;
+  const curRect = tvFocusedEl.getBoundingClientRect();
+  const curCx = curRect.left + curRect.width / 2;
+  const curCy = curRect.top + curRect.height / 2;
+  const curZone = getTvZone(tvFocusedEl);
+
+  let best = null;
+  let bestScore = Infinity;
+
+  for (const el of cands) {
+    if (el === tvFocusedEl) continue;
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+
+    let valid = false;
+    let dPrimary = 0;
+    let dCross = 0;
+
+    if (dir === 'right') {
+      valid = cx > curCx + 4 && r.left >= curRect.left + 8;
+      if (valid) {
+        dPrimary = Math.max(0, r.left - curRect.right) + Math.max(0, cx - curCx) * 0.15;
+        dCross = Math.max(0, Math.max(curRect.top - r.bottom, r.top - curRect.bottom));
+      }
+    } else if (dir === 'left') {
+      valid = cx < curCx - 4 && r.right <= curRect.right - 8;
+      if (valid) {
+        dPrimary = Math.max(0, curRect.left - r.right) + Math.max(0, curCx - cx) * 0.15;
+        dCross = Math.max(0, Math.max(curRect.top - r.bottom, r.top - curRect.bottom));
+      }
+    } else if (dir === 'down') {
+      valid = cy > curCy + 4 && r.top >= curRect.top + 8;
+      if (valid) {
+        dPrimary = Math.max(0, r.top - curRect.bottom) + Math.max(0, cy - curCy) * 0.15;
+        dCross = Math.max(0, Math.max(curRect.left - r.right, r.left - curRect.right));
+      }
+    } else if (dir === 'up') {
+      valid = cy < curCy - 4 && r.bottom <= curRect.bottom - 8;
+      if (valid) {
+        dPrimary = Math.max(0, curRect.top - r.bottom) + Math.max(0, curCy - cy) * 0.15;
+        dCross = Math.max(0, Math.max(curRect.left - r.right, r.left - curRect.right));
+      }
+    }
+
+    if (!valid) continue;
+
+    // Slight preference for staying within the same horizontal/vertical UI zone
+    const sameZone = getTvZone(el) === curZone;
+    const zoneBonus = sameZone ? 0.85 : 1.0;
+    const score = (dPrimary + dCross * 3.2) * zoneBonus;
+    if (score < bestScore) {
+      bestScore = score;
+      best = el;
+    }
+  }
+
+  if (best) setTvFocus(best, true);
+}
+
+function tvActivate() {
+  if (document.body.classList.contains('cinema')) {
+    sendControl('toggle');
+    toast(appState.playback.status === 'paused' ? '▶ Putar' : '⏸ Jeda');
+    return;
+  }
+  const scope = getTvScope();
+  if (!tvFocusedEl || !isTvElVisible(tvFocusedEl) || !scope.contains(tvFocusedEl)) {
+    ensureTvFocus();
+    return;
+  }
+  const tag = tvFocusedEl.tagName;
+  if (tag === 'INPUT' && (tvFocusedEl.type === 'text' || tvFocusedEl.type === 'password' || tvFocusedEl.type === 'search' || !tvFocusedEl.type)) {
+    enterTvTextEdit(tvFocusedEl);
+    return;
+  }
+  if (tag === 'INPUT' && tvFocusedEl.type === 'checkbox') {
+    tvFocusedEl.checked = !tvFocusedEl.checked;
+    tvFocusedEl.dispatchEvent(new Event('change', { bubbles: true }));
+    return;
+  }
+  if (tag === 'INPUT' && tvFocusedEl.type === 'range') {
+    if (tvFocusedEl.id === 'seek-slider') sendControl('toggle');
+    else if (tvFocusedEl.id === 'vol-slider') sendControl('mute');
+    return;
+  }
+  tvFocusedEl.click();
+}
+
+window.onTvKey = function(key) {
+  if (key === 'up' || key === 'down' || key === 'left' || key === 'right') {
+    tvMove(key);
+  } else if (key === 'ok') {
+    tvActivate();
+  } else if (key === 'back') {
+    window.onTvBack();
+  } else if (key === 'media_toggle') {
+    sendControl('toggle');
+  } else if (key === 'media_play') {
+    sendControl('play');
+  } else if (key === 'media_pause') {
+    sendControl('pause');
+  } else if (key === 'media_next') {
+    apiPost('/api/queue/next');
+  } else if (key === 'media_prev') {
+    apiPost('/api/queue/prev');
+  } else if (key === 'media_ff') {
+    adjustPlayerSeek(10);
+  } else if (key === 'media_rw') {
+    adjustPlayerSeek(-10);
+  } else if (key === 'search') {
+    const openM = getOpenModalEl();
+    if (openM && openM.id === 'search-modal') {
+      enterTvTextEdit(byId('search-input'));
+    } else if (openM) {
+      closeModal(openM.id);
+      setTimeout(() => enterTvTextEdit(byId('header-search-input')), 60);
+    } else {
+      enterTvTextEdit(byId('header-search-input'));
+    }
+  } else if (key === 'menu') {
+    if (byId('audio-modal').classList.contains('hidden')) openModal('audio-modal');
+    else closeModal('audio-modal');
+  }
+};
+
+window.onTvBack = function() {
+  if (tvTextEditingEl) {
+    exitTvTextEdit(true);
+    return true;
+  }
+  if (document.body.classList.contains('cinema')) {
+    setCinemaMode(false);
+    return true;
+  }
+  const modal = getOpenModalEl();
+  if (modal) {
+    closeModal(modal.id);
+    return true;
+  }
+  if (viewMode === 'player') {
+    showHome();
+    return true;
+  }
+  const inTopbar = tvFocusedEl && tvFocusedEl.closest('.topbar');
+  const now = Date.now();
+  if (!inTopbar) {
+    const feedBody = document.querySelector('#home-feed .feed-body');
+    if (feedBody) feedBody.scrollTop = 0;
+    setTvFocus(byId('btn-home'), false);
+    tvLastBackAt = now;
+    toast('Tekan Back sekali lagi untuk keluar');
+    return true;
+  }
+  if (now - tvLastBackAt < 2500) {
+    if (window.AndroidHost && typeof window.AndroidHost.finishApp === 'function') {
+      window.AndroidHost.finishApp();
+    }
+    return true;
+  }
+  tvLastBackAt = now;
+  toast('Tekan Back sekali lagi untuk keluar');
+  return true;
+};
+
+// Track focus/blur on text inputs so IME/keyboard exits TV nav cleanly
+document.addEventListener('blur', e => {
+  if (tvTextEditingEl && e.target === tvTextEditingEl) {
+    tvTextEditingEl.classList.remove('tv-editing');
+    tvTextEditingEl = null;
+    if (window.AndroidHost && typeof window.AndroidHost.setTextInputActive === 'function') {
+      try { window.AndroidHost.setTextInputActive(false); } catch (_) {}
+    }
+  }
+}, true);
+
+byId('search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    exitTvTextEdit(true);
+    doSearch();
+  }
+});
+byId('rec-search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    exitTvTextEdit(true);
+    searchForRecord();
+  }
+});
+byId('header-search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    exitTvTextEdit(true);
+  }
+});
+
+// Desktop browser fallback for testing TV navigation with keyboard arrows
+document.addEventListener('keydown', e => {
+  if (tvTextEditingEl) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      exitTvTextEdit(true);
+    }
+    return;
+  }
+  if (e.target && e.target.tagName === 'INPUT' && (e.target.type === 'text' || e.target.type === 'password')) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.target.blur();
+    }
+    return;
+  }
+  const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  if (map[e.key]) {
+    e.preventDefault();
+    tvMove(map[e.key]);
+  } else if (e.key === 'Enter' && tvFocusedEl) {
+    e.preventDefault();
+    tvActivate();
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    window.onTvBack();
+  }
+});
+
+/* ===== Boot ===== */
+setTimeout(() => ensureTvFocus(byId('btn-home')), 80);
+pollState().then(() => {
+  byId('chk-karaoke').checked = !!appState.default_append_karaoke;
+  byId('cfg-karaoke').checked = !!appState.default_append_karaoke;
+  byId('cfg-autoskip').checked = appState.auto_skip_on_error !== false;
+});
+loadTrending('viral', false);
+setInterval(pollState, 1200);
+setInterval(updateProgressUI, 600);
+setInterval(() => {
+  if (ytReady && appState.playback.status === 'playing') reportPlayer('playing', false);
+}, 2500);
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
